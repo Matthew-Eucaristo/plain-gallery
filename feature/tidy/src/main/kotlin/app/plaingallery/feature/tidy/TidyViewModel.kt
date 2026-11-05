@@ -19,7 +19,8 @@ enum class Decision { Keep, Discard, Skip }
 
 /**
  * A deck over a snapshot of the inbox, so cards never shift while you swipe. Keeps are saved at once
- * (they only move items to Photos); deletions are collected and sent to Trash together at the end.
+ * (they only move items to Photos), in tap order with their undos; deletions are collected and sent to
+ * Trash together at the end.
  */
 class TidyViewModel(private val repository: MediaRepository) : ViewModel() {
     var order by mutableStateOf(TidyOrder.Oldest)
@@ -57,13 +58,14 @@ class TidyViewModel(private val repository: MediaRepository) : ViewModel() {
     fun decide(decision: Decision) {
         val media = current ?: return
         decisions += media to decision
-        if (decision == Decision.Keep) viewModelScope.launch { repository.keep(listOf(media.id)) }
+        // Queued in tap order, so a quick Undo can never be applied before its Keep.
+        if (decision == Decision.Keep) repository.keep(listOf(media.id))
         position++
     }
 
     fun undo() {
         val (media, decision) = decisions.removeLastOrNull() ?: return
-        if (decision == Decision.Keep) viewModelScope.launch { repository.unkeep(listOf(media.id)) }
+        if (decision == Decision.Keep) repository.unkeep(listOf(media.id))
         position = (position - 1).coerceAtLeast(0)
     }
 

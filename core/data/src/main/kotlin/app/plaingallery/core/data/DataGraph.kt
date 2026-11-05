@@ -46,7 +46,7 @@ class DataGraph(context: Context) {
     private val userAlbums = MutableStateFlow<List<UserAlbum>>(emptyList())
 
     val settings by lazy { SettingsRepository(app) }
-    val media by lazy { MediaRepository(database.mediaDao(), MediaStoreScanner(app.contentResolver), ScreenshotApps(app.packageManager), scope, people, texts, userAlbums) }
+    val media by lazy { MediaRepository(database.mediaDao(), MediaStoreScanner(app.contentResolver), ScreenshotApps(app.packageManager), { hasFullMediaAccess(app) }, scope, people, texts, userAlbums) }
     val faces by lazy { FaceRepository(app, faceDatabase.faceDao(), media.library, settings, people, scope) }
     val albums by lazy { AlbumRepository(albumDatabase.albumDao(), userAlbums, scope) }
     val text by lazy { TextRepository(app, textDatabase.textDao(), media.library, settings, texts, scope) }

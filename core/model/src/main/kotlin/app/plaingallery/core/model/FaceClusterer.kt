@@ -46,6 +46,15 @@ class FaceClusterer(
         if (id >= nextId) nextId = id + 1
     }
 
+    /**
+     * Keeps [id] from ever being handed out to a new group. The user's names and hidden flags are stored by
+     * group id and outlive the faces (all photos of someone deleted): a new group reusing the id would
+     * silently inherit that name.
+     */
+    fun reserve(id: Long) {
+        if (id >= nextId) nextId = id + 1
+    }
+
     /** Takes a face out of its group, e.g. when the user says it is not this person. */
     fun remove(id: Long, embedding: FloatArray) {
         val group = groups[id] ?: return

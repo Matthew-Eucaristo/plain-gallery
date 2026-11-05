@@ -18,4 +18,19 @@ class SyncDiffTest {
     @Test fun identicalIsEmpty() {
         assertTrue(SyncDiff.between(mapOf(1L to 1L), mapOf(1L to 1L)).isEmpty)
     }
+
+    @Test fun partialAccessNeverRemoves() {
+        // "Select photos": MediaStore shows only the two selected items.
+        val diff = SyncDiff.between(
+            local = mapOf(1L to 10L, 2L to 20L, 3L to 30L, 4L to 40L),
+            remote = mapOf(2L to 21L, 5L to 50L),
+            fullAccess = false,
+        )
+        assertEquals(listOf(2L, 5L), diff.changed.sorted())
+        assertTrue(diff.removed.isEmpty())
+    }
+
+    @Test fun partialAccessWithNothingSelectedKeepsTheIndex() {
+        assertTrue(SyncDiff.between(mapOf(1L to 1L, 2L to 2L), emptyMap(), fullAccess = false).isEmpty)
+    }
 }

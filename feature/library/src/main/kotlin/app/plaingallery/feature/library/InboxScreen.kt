@@ -104,7 +104,7 @@ fun InboxScreen(
         selectionActions = { selected, done ->
             IconButton(onClick = {
                 scope.launch {
-                    graph.media.keep(selected.map { it.id })
+                    graph.media.keep(selected.map { it.id }).join()
                     snackbar.showSnackbar(resources.getQuantityString(R.plurals.kept_count, selected.size, selected.size))
                 }
                 done()

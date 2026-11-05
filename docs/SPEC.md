@@ -93,6 +93,7 @@ Pengaturan dibuka dari ikon di top bar.
 - Satu kartu besar per foto. **Geser kiri = Buang**, **kanan = Simpan** (pindah ke Foto). Tombol yang sama di bawah + **Lewati** + **Urungkan**.
 - Urutan: terlama atau terbesar.
 - Yang dibuang dikumpulkan lalu dikirim ke Sampah **sekaligus** saat selesai (satu dialog sistem, atau tanpa dialog bila izin "Kelola media" aktif).
+- Simpan dan Urungkan disimpan berurutan sesuai ketukan, juga saat diketuk cepat atau layar langsung ditutup.
 
 ### 5.7 Album
 - Baris khusus: Favorit, Video, Screenshot, Sampah.
@@ -139,7 +140,7 @@ Pengaturan dibuka dari ikon di top bar.
 
 ### 5.13 Izin
 - Satu layar sambutan → `READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO`, `ACCESS_MEDIA_LOCATION` (Android 13+), atau `READ_EXTERNAL_STORAGE` (Android 11–12).
-- Akses sebagian (Android 14+): banner "Akses terbatas · Izinkan semua".
+- Akses sebagian (Android 14+): banner "Akses terbatas · Izinkan semua". Selama akses sebagian, sync tidak menghapus apa pun dari index (foto yang tidak dipilih bukan berarti terhapus), jadi wajah dan teks tetap ada saat akses penuh diberikan lagi. Jika MediaStore tidak menjawab (cursor null), sync dibatalkan tanpa menghapus.
 
 ### 5.14 Editor foto
 - Tiga alat di bar bawah: **Potong** (putar kiri, balik, rasio Bebas/Asli/Persegi/4:3/3:4/16:9/9:16, reset), **Atur** (filter Asli/Cerah/Hangat/Sejuk/Hitam putih/Pudar + slider Kecerahan/Kontras/Saturasi/Kehangatan; tahan foto untuk membandingkan), **Coret** (pena/stabilo, 3 ukuran, 6 warna).
@@ -182,6 +183,7 @@ Pengaturan dibuka dari ikon di top bar.
 - Wajah dilewati jika tidak yakin (skor < 0.7), kecil (< 40 px) atau menyamping.
 - Pengelompokan bertahap: wajah masuk ke kelompok dengan rata-rata terdekat (cosine ≥ 0.48) atau membuat kelompok baru; kelompok yang ternyata sama digabung (≥ 0.55). Lebih baik terpecah daripada tercampur.
 - Kelompok tanpa nama tampil jika ada di ≥ 3 foto; yang bernama selalu tampil, di depan.
+- Nama tidak pernah pindah ke orang lain: id kelompok yang bernama atau disembunyikan tidak dipakai ulang, juga setelah semua fotonya terhapus.
 - Layar orang: grid fotonya; ketuk judul/✎ untuk memberi nama. Nama yang sudah dipakai orang lain → kedua kelompok **digabung** (dialog memberitahu dulu). Pilih foto → **Bukan orang ini**. Menu: **Sembunyikan** (bisa dilihat lagi dari "Lihat yang disembunyikan").
 
 ## 6. Klasifikasi sumber

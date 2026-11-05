@@ -28,10 +28,14 @@ Product spec and roadmap: `docs/SPEC.md`.
 - No proprietary dependencies; APKs exclude the dependency-info blob.
 - **Speed first.** UI renders from the Room index, never waits on MediaStore. Sync is an incremental `_ID`/`GENERATION_MODIFIED` diff.
   All screens read one `Library` snapshot; first frames use `MediaRepository.snapshot()` so nothing flashes empty.
+- Sync removes rows only with full media access (`hasFullMediaAccess`, core:data): under Android 14+ "Select photos" MediaStore hides
+  the rest, which must not be read as deleted (faces and text would go with them). A null MediaStore cursor throws and aborts the pass.
 - Thumbnails come from `ContentResolver.loadThumbnail` at one size (`THUMBNAIL_PX`), memory cache only, no disk cache.
 - Deletes go to the system Trash (`createTrashRequest`), applied optimistically with Undo. Never delete permanently without confirmation.
 - `kept` table is user data (incoming items promoted to Photos): migrations must preserve it; the `media` table is rebuildable.
+  Writes go through `MediaRepository.keep`/`unkeep`, which run one at a time in call order in the process scope (`SerialQueue`).
 - Faces live in a separate `faces.db` (`FaceDatabase`): `person` (names, hidden) is user data and must survive migrations; `face`/`face_scan` are rebuildable but slow (whole library re-analyzed).
+  Every id with a `person` row is reserved in the clusterer (`FaceClusterer.reserve`) so a new group never inherits an old name.
 - `albums.db` (user albums) is user data: keep both tables in migrations. `text.db` is rebuildable.
 - Creative tools and the editor only ever add new files (MediaStore insert with `IS_PENDING`); originals are never modified.
 - Faces and OCR share one min-priority `analysisDispatcher` thread so they take turns per photo.

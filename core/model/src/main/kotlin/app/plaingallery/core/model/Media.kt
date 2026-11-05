@@ -51,7 +51,8 @@ data class Media(
     /** Sent by this user (WhatsApp keeps sent media in a `Sent` folder). */
     val isSent: Boolean get() = relativePath.contains("/Sent/", ignoreCase = true)
 
-    internal val searchText: String by lazy(LazyThreadSafetyMode.NONE) {
+    // Searches run on background threads at once; the unsynchronized lazy could throw when two raced.
+    internal val searchText: String by lazy(LazyThreadSafetyMode.PUBLICATION) {
         "$displayName $bucketName $relativePath ${screenshotApp.orEmpty()}".lowercase().foldAccents()
     }
 }

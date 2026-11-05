@@ -216,7 +216,11 @@ class FaceRepository internal constructor(
     private suspend fun load() {
         if (loaded) return
         withContext(dispatcher) {
-            dao.persons().forEach { persons[it.id] = it }
+            dao.persons().forEach {
+                persons[it.id] = it
+                // A name whose faces are all gone must not pass to the next new group.
+                clusterer.reserve(it.id)
+            }
             dao.scans().forEach { scanned[it.mediaId] = it.sizeBytes }
             dao.faces().forEach { entity ->
                 val record = FaceRecord(

@@ -64,4 +64,21 @@ class FaceClustererTest {
         assertEquals(2, clusterer.size(1))
         assertEquals(1, clusterer.groupCount)
     }
+
+    @Test fun reservedIdsAreNeverHandedToNewGroups() {
+        // "Mama" was group 7; all her photos were deleted, so no face carries id 7 any more.
+        val clusterer = FaceClusterer()
+        clusterer.add(3, unit())
+        clusterer.reserve(7)
+        clusterer.reserve(2) // lower than ids in use: no effect
+        val stranger = clusterer.assign(unit())
+        assertTrue("got $stranger", stranger > 7)
+        assertTrue(clusterer.newId() > stranger)
+    }
+
+    @Test fun reserveOnEmptyClustererSkipsTheId() {
+        val clusterer = FaceClusterer()
+        clusterer.reserve(1)
+        assertNotEquals(1L, clusterer.assign(unit()))
+    }
 }

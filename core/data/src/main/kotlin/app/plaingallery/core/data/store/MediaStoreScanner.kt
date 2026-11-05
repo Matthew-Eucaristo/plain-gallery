@@ -16,17 +16,17 @@ internal class MediaStoreScanner(val resolver: ContentResolver) {
     /** `_ID` → `GENERATION_MODIFIED` for every row: two longs per file, cheap enough to run on every resume. */
     fun generations(): Map<Long, Long> {
         val result = HashMap<Long, Long>()
-        query(arrayOf(MediaColumns._ID, MediaColumns.GENERATION_MODIFIED))?.use { cursor ->
+        query(arrayOf(MediaColumns._ID, MediaColumns.GENERATION_MODIFIED)).use { cursor ->
             while (cursor.moveToNext()) result[cursor.getLong(0)] = cursor.getLong(1)
         }
         return result
     }
 
-    fun readAll(): List<MediaEntity> = query(PROJECTION)?.use(::readAll).orEmpty()
+    fun readAll(): List<MediaEntity> = query(PROJECTION).use(::readAll)
 
     fun read(ids: List<Long>): List<MediaEntity> = ids.chunked(CHUNK).flatMap { chunk ->
         val selection = "${MediaColumns._ID} IN (${chunk.joinToString(",")})"
-        query(PROJECTION, selection)?.use(::readAll).orEmpty()
+        query(PROJECTION, selection).use(::readAll)
     }
 
     private fun readAll(cursor: Cursor): List<MediaEntity> {
@@ -36,13 +36,17 @@ internal class MediaStoreScanner(val resolver: ContentResolver) {
         }
     }
 
-    private fun query(projection: Array<String>, extraSelection: String? = null): Cursor? {
+    /**
+     * A null cursor means MediaStore could not answer (provider restarting, permission revoked), not
+     * "no files": it throws so the sync is abandoned instead of deleting the whole index.
+     */
+    private fun query(projection: Array<String>, extraSelection: String? = null): Cursor {
         val selection = listOfNotNull(MEDIA_SELECTION, extraSelection).joinToString(" AND ")
         val args = bundleOf(
             ContentResolver.QUERY_ARG_SQL_SELECTION to selection,
             MediaStore.QUERY_ARG_MATCH_TRASHED to MediaStore.MATCH_INCLUDE,
         )
-        return resolver.query(COLLECTION, projection, args, null)
+        return resolver.query(COLLECTION, projection, args, null) ?: throw IllegalStateException("MediaStore query returned null")
     }
 
     private class Columns(cursor: Cursor) {

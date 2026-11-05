@@ -23,7 +23,7 @@ import java.time.ZoneId
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -56,6 +56,8 @@ class MediaRepository internal constructor(
     private val dao: MediaDao,
     private val scanner: MediaStoreScanner,
     private val screenshotApps: ScreenshotApps,
+    /** False under Android 14+ partial access, where MediaStore hides every photo that was not selected. */
+    private val hasFullAccess: () -> Boolean,
     private val scope: CoroutineScope,
     people: StateFlow<People>,
     texts: StateFlow<Map<Long, String>>,
@@ -68,6 +70,7 @@ class MediaRepository internal constructor(
     private val favoriteOverrides = MutableStateFlow<Map<Long, Boolean>>(emptyMap())
     private val syncMutex = Mutex()
     private val syncRequests = Channel<Unit>(Channel.CONFLATED)
+    private val keptWrites = SerialQueue(scope) { Log.w("MediaRepository", "Keep failed", it) }
 
     val searchParser = SearchQueryParser { LocalDate.now() }
 
@@ -131,7 +134,14 @@ class MediaRepository internal constructor(
     /** The item with this MediaStore id, syncing once if it is newer than the index (e.g. just captured). */
     suspend fun find(id: Long): Media? {
         library.filterNotNull().first()[id]?.let { return it }
-        sync()
+        try {
+            sync()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("MediaRepository", "Sync failed", e)
+            return null
+        }
         return withTimeoutOrNull(FIND_TIMEOUT_MS) { library.filterNotNull().mapNotNull { it[id] }.first() }
     }
 
@@ -139,6 +149,7 @@ class MediaRepository internal constructor(
         syncRequests.trySend(Unit)
     }
 
+    /** Throws if MediaStore cannot be read; nothing is deleted then. */
     suspend fun sync(): Unit = syncMutex.withLock {
         withContext(Dispatchers.IO) {
             val local = dao.generations().associate { it.id to it.generation }
@@ -147,7 +158,8 @@ class MediaRepository internal constructor(
                 dao.apply(scanner.readAll(), emptyList())
                 return@withContext
             }
-            val diff = SyncDiff.between(local, scanner.generations())
+            // Checked per pass: access can change while the app runs (Settings, "Select more photos").
+            val diff = SyncDiff.between(local, scanner.generations(), fullAccess = hasFullAccess())
             if (!diff.isEmpty) dao.apply(scanner.read(diff.changed), diff.removed)
         }
     }
@@ -171,13 +183,16 @@ class MediaRepository internal constructor(
         overrideFavorite(ids, null)
     }
 
-    // `kept` is user data: finish the write even if the screen that asked for it goes away.
-    suspend fun keep(ids: List<Long>) = withContext(NonCancellable) {
+    /**
+     * Moves incoming items to Photos. `kept` is user data: writes run in the process scope, so they finish
+     * even if the screen that asked goes away, and strictly in call order (a fast Keep then Undo in Tidy).
+     */
+    fun keep(ids: List<Long>): Job {
         val now = System.currentTimeMillis()
-        dao.keep(ids.map { KeptEntity(it, now) })
+        return keptWrites.submit { dao.keep(ids.map { KeptEntity(it, now) }) }
     }
 
-    suspend fun unkeep(ids: List<Long>) = withContext(NonCancellable) { dao.unkeep(ids) }
+    fun unkeep(ids: List<Long>): Job = keptWrites.submit { dao.unkeep(ids) }
 
     private fun toMedia(rows: List<MediaRow>): List<Media> {
         val rules = ZoneId.systemDefault().rules
