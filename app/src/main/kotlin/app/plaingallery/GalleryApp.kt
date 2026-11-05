@@ -42,6 +42,7 @@ import app.plaingallery.feature.create.CollageScreen
 import app.plaingallery.feature.create.InstagramGridScreen
 import app.plaingallery.feature.create.VideoTrimScreen
 import app.plaingallery.feature.library.CollectionScreen
+import app.plaingallery.feature.library.DuplicatesScreen
 import app.plaingallery.feature.library.PeopleScreen
 import app.plaingallery.feature.library.PersonScreen
 import app.plaingallery.feature.settings.SettingsScreen
@@ -63,6 +64,9 @@ data object TidyKey : NavKey
 
 @Serializable
 data object SettingsKey : NavKey
+
+@Serializable
+data object DuplicatesKey : NavKey
 
 @Serializable
 data object PeopleKey : NavKey
@@ -142,6 +146,7 @@ fun GalleryApp() {
                                 onOpenPeople = { push(HomeKey, PeopleKey) },
                                 onOpenPerson = { push(HomeKey, PersonKey(it)) },
                                 onOpenTidy = { push(HomeKey, TidyKey) },
+                                onOpenDuplicates = { push(HomeKey, DuplicatesKey) },
                                 onOpenSettings = { push(HomeKey, SettingsKey) },
                             )
                         }
@@ -150,6 +155,7 @@ fun GalleryApp() {
                     entry<CollectionKey> { key -> Animated { CollectionScreen(key.collection, onOpen = openViewer(key), onBack = pop(key)) } }
                     entry<TidyKey> { TidyScreen(onBack = pop(TidyKey)) }
                     entry<SettingsKey> { SettingsScreen(onBack = pop(SettingsKey)) }
+                    entry<DuplicatesKey> { DuplicatesScreen(onBack = pop(DuplicatesKey)) }
                     entry<PeopleKey> { PeopleScreen(onOpenPerson = { push(PeopleKey, PersonKey(it)) }, onBack = pop(PeopleKey)) }
                     entry<PersonKey> { key -> Animated { PersonScreen(key.personId, onOpen = openViewer(key), onBack = pop(key)) } }
                     entry<CollageKey> { key -> CollageScreen(key.mediaIds, onClose = pop(key)) }

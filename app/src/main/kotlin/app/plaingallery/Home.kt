@@ -64,6 +64,7 @@ internal fun Home(
     onOpenPeople: () -> Unit,
     onOpenPerson: (Long) -> Unit,
     onOpenTidy: () -> Unit,
+    onOpenDuplicates: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
     // The pager saves its page; each page's own state (scroll, filters) is saved by key while off screen.
@@ -118,7 +119,13 @@ internal fun Home(
                     bottomPadding = bottom,
                     header = if (partialAccess) ({ partialAccessBanner(onRequestAccess) }) else null,
                 )
-                Tab.Inbox -> InboxScreen(onOpen = onOpen, onOpenTidy = onOpenTidy, onOpenSettings = onOpenSettings, bottomPadding = bottom)
+                Tab.Inbox -> InboxScreen(
+                    onOpen = onOpen,
+                    onOpenTidy = onOpenTidy,
+                    onOpenDuplicates = onOpenDuplicates,
+                    onOpenSettings = onOpenSettings,
+                    bottomPadding = bottom,
+                )
                 Tab.Albums -> AlbumsScreen(
                     onOpenCollection = onOpenCollection,
                     onOpenPeople = onOpenPeople,

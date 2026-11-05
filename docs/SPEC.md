@@ -88,11 +88,19 @@ Pengaturan dibuka dari ikon di top bar.
 - Chip filter: Semua · WhatsApp · Screenshot · Download · Telegram · Lainnya.
 - Kartu **Rapikan**: "342 kiriman · 1,2 GB → Rapikan".
 - Kartu saran: "143 kiriman lebih dari 60 hari · 820 MB → Pindahkan ke Sampah" (dengan konfirmasi).
+- Kartu **Duplikat** (hanya jika ada calon duplikat) → layar Duplikat (5.21).
 
 ### 5.6 Rapikan (swipe triage)
 - Satu kartu besar per foto. **Geser kiri = Buang**, **kanan = Simpan** (pindah ke Foto). Tombol yang sama di bawah + **Lewati** + **Urungkan**.
 - Urutan: terlama atau terbesar.
 - Yang dibuang dikumpulkan lalu dikirim ke Sampah **sekaligus** saat selesai (satu dialog sistem, atau tanpa dialog bila izin "Kelola media" aktif).
+
+### 5.21 Duplikat
+- Hanya salinan yang **persis sama** (byte identik), foto maupun video, di seluruh library (bukan Sampah).
+- Calon dikelompokkan murah dari index (jenis, ukuran file, resolusi); hanya calon yang dibaca dan di-hash (SHA-256 lewat ContentResolver) untuk memastikan. Hash disimpan di memori selama app hidup, tidak di database.
+- Per kelompok satu salinan disarankan untuk disimpan: yang ada di Foto (kamera/sudah disimpan) > favorit > kamera > yang pertama diterima. Ketuk salinan lain untuk menyimpan yang itu.
+- **Pindahkan N salinan ke Sampah**: semua sekaligus (satu dialog sistem) + **Urungkan**.
+- Logika pengelompokan dan pilihan simpan: `Duplicates` (core:model, diuji unit test).
 
 ### 5.7 Album
 - Baris khusus: Favorit, Video, Screenshot, Sampah.
@@ -235,7 +243,7 @@ Diurutkan menurut nilai dibanding usaha (riset Nov 2026). Semua offline.
 - Potong durasi video (Media3 Transformer).
 
 **Menengah**
-- Deteksi duplikat/mirip (perceptual hash thumbnail, disimpan di Room) dan tumpukan foto beruntun.
+- Deteksi foto **mirip** (perceptual hash thumbnail, disimpan di Room) dan tumpukan foto beruntun. Duplikat persis sudah ada (5.21).
 - OCR untuk screenshot/struk: ML Kit text recognition v2 (model Latin dibundel, ~4 MB/ABI), **flavor terpisah** karena closed-source dan membawa izin jaringan (dihapus manifest). Alternatif open source: PP-OCRv5 + ONNX Runtime (~25 MB).
 - Lokasi offline ("Bali", "Bandung"): reverse-geocode GeoNames, tanpa peta online.
 

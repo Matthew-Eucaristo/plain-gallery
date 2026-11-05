@@ -54,6 +54,7 @@ class DataGraph(context: Context) {
     val saver by lazy { MediaSaver(app) }
     val trimmer by lazy { VideoTrimmer(app) }
     val share by lazy { ShareRepository(app, settings) }
+    val duplicates by lazy { DuplicateFinder(app.contentResolver) }
 
     interface Owner {
         val dataGraph: DataGraph
