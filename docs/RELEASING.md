@@ -42,7 +42,7 @@ Local equivalent: `./gradlew :app:assembleRelease :app:bundleRelease` →
 1. Play Console → **Create app**: name "Plain Gallery", free, app (not game).
 2. **Testing → Internal testing → Create release**: upload `app-release.aab`. Accept **Play App Signing** (Google manages the app signing key; your keystore stays the upload key).
 3. **App content**:
-   - Privacy policy: `https://github.com/Matthew-Eucaristo/plain-gallery/blob/main/PRIVACY.md`
+   - Privacy policy: `https://matthew-eucaristo.github.io/plain-gallery/privacy.html` (built from PRIVACY.md by the Pages site)
    - Ads: no ads. Target audience: 13+ (or all ages). Content rating questionnaire: utility, no user-generated content.
    - **Data safety**: no data collected, no data shared; the app has no internet access.
    - **Photo and video permissions** declaration: core functionality is a gallery that manages the user's photos and videos (browse, organize, share, delete), so it needs persistent broad access.
