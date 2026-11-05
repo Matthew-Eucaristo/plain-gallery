@@ -61,6 +61,7 @@ Product spec and roadmap: `docs/SPEC.md`.
 - CI: `.github/workflows/ci.yml` (tests, lint, release build, permission check). Release: push tag `vX.Y.Z` matching `versionName` → `release.yml`.
 - Store listing (Play): `fastlane/metadata/android/{en-US,id}`; screenshots there are reused by the README.
 - Store title is "Plain Gallery"; the launcher label is "Gallery".
+- Website: `site/` (static HTML/CSS/JS, no third-party requests), assembled by `site/build.sh [outdir]` (never runs Gradle; reuses the store screenshots, renders `PRIVACY.md` into `privacy.html`, stamps the latest tag) and deployed by `.github/workflows/pages.yml` to https://matthew-eucaristo.github.io/plain-gallery/. `site/render.py` fails the build if the page's permission table drifts from `scripts/check-permissions.sh` or the manifest's removals, so update the table with them. Unreleased features carry `<span class="next" data-v="X.Y.Z">`, dropped once that tag exists; the search box in `app.js` is a port of `SearchQueryParser`, keep them in step.
 
 ## Commands
 ```bash

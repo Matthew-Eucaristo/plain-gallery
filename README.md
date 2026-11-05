@@ -9,6 +9,8 @@
   No ads, no backup nagging, no internet permission.
 </p>
 
+**Website:** [matthew-eucaristo.github.io/plain-gallery](https://matthew-eucaristo.github.io/plain-gallery/), with the permission list, how to verify the APK, and a [privacy policy](https://matthew-eucaristo.github.io/plain-gallery/privacy.html) page.
+
 <p align="center">
   <a href="https://github.com/Matthew-Eucaristo/plain-gallery/actions/workflows/ci.yml"><img src="https://github.com/Matthew-Eucaristo/plain-gallery/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-blue" alt="License: Apache 2.0"></a>

@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plain Gallery: a photo gallery for Android with no internet permission</title>
+<meta name="description" content="Plain Gallery is a fast, ad-free photo and video gallery for Android 11 and later. It has no internet permission, so it cannot upload your photos, show ads or ask you to back up. Free and open source.">
+<meta name="theme-color" content="#d3cec6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1c1b19" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<link rel="canonical" href="https://matthew-eucaristo.github.io/plain-gallery/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Plain Gallery">
+<meta property="og:title" content="Plain Gallery: a photo gallery with no internet">
+<meta property="og:description" content="A fast, ad-free photo gallery for Android. No internet permission, so your photos never leave your phone. Free and open source.">
+<meta property="og:url" content="https://matthew-eucaristo.github.io/plain-gallery/">
+<meta property="og:image" content="https://matthew-eucaristo.github.io/plain-gallery/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Plain Gallery on two phones: the Photos grid and the Inbox, next to the words: a photo gallery with no internet">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Plain Gallery",
+  "applicationCategory": "MultimediaApplication",
+  "operatingSystem": "Android 11 or later",
+  "description": "Fast, private, ad-free photo gallery for Android. No internet permission.",
+  "url": "https://matthew-eucaristo.github.io/plain-gallery/",
+  "downloadUrl": "https://github.com/Matthew-Eucaristo/plain-gallery/releases/latest",
+  "codeRepository": "https://github.com/Matthew-Eucaristo/plain-gallery",
+  "license": "https://www.apache.org/licenses/LICENSE-2.0",
+  "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}
+}
+</script>
+<script>document.documentElement.classList.add('js')</script>
+<script src="app.js" defer></script>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-text">
+    <a class="brand" href="./" aria-label="Plain Gallery, home">
+      <img src="favicon.svg" width="40" height="40" alt="">
+      <span>Plain Gallery</span>
+    </a>
+    <div class="hero-copy">
+      <h1 class="masked"><span class="line"><span>A photo gallery</span></span> <span class="line"><span>with no internet</span></span></h1>
+      <p class="lead">Plain Gallery shows, sorts and shares the photos on your Android phone. It has no internet permission, so it can't upload them, show ads or ask you to back up.</p>
+      <div class="actions">
+        <a class="btn" href="https://github.com/Matthew-Eucaristo/plain-gallery/releases/latest">Download the APK</a>
+        <a class="textlink" href="#verify">How to check it</a>
+      </div>
+      <p class="facts">Latest release <!--version-->v0.2.1<!--/version--> · Android 11 or later · Free and open source</p>
+    </div>
+  </div>
+
+  <div class="hero-stage">
+    <a class="toplink" href="https://github.com/Matthew-Eucaristo/plain-gallery">Source on GitHub</a>
+    <div class="hero-demo">
+      <figure class="phone phone-hero" data-ui>
+        <div class="screen">
+          <img id="tab-shot" src="shots/1.webp" width="540" height="1200" alt="The Photos tab: camera photos grouped by Today, Yesterday and earlier days" fetchpriority="high">
+          <div class="tabbar" role="group" aria-label="App tabs">
+            <button type="button" data-tab="photos" aria-pressed="true">Photos</button>
+            <button type="button" data-tab="inbox" aria-pressed="false">Inbox</button>
+            <button type="button" data-tab="albums" aria-pressed="false">Albums</button>
+            <button type="button" data-tab="search" aria-pressed="false">Search</button>
+          </div>
+        </div>
+      </figure>
+      <div class="readout" aria-live="polite">
+        <p class="readout-name" id="tab-name">Photos</p>
+        <p id="tab-text">Only what your camera took, grouped by day. Pinch to change the size, drag the scrubber to jump through years.</p>
+        <p class="hint">Tap the tabs on the phone.</p>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+
+<section class="privacy" id="privacy" aria-labelledby="privacy-h">
+  <div class="wrap">
+    <h2 id="privacy-h" class="stepped"><span>It can't upload</span> <span>your photos</span></h2>
+    <div class="privacy-intro">
+      <div class="privacy-text rise">
+        <p>Android only lets an app open a network connection if its manifest asks for the <strong>INTERNET</strong> permission. Plain Gallery's manifest removes it, along with network state, even when one of its libraries asks for it.</p>
+        <p>There are no accounts, no analytics, no ads, no crash reporting and no third-party SDKs that collect data. Nothing is sent to the developer, because nothing can be sent at all.</p>
+        <p>Every build in CI is checked against the list below and fails if the APK asks for anything else. You can run the same check yourself: <a href="#verify">here is how</a>.</p>
+      </div>
+      <figure class="code rise" data-ui>
+        <figcaption>app/src/main/AndroidManifest.xml</figcaption>
+<pre><code><!--manifest-->&lt;!-- Privacy guarantee: no network access, even if a dependency asks for it. --&gt;
+&lt;uses-permission android:name="android.permission.INTERNET" tools:node="remove" /&gt;
+&lt;uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" /&gt;
+&lt;!-- ExoPlayer declares it for setWakeMode, which the viewer never uses. --&gt;
+&lt;uses-permission android:name="android.permission.WAKE_LOCK" tools:node="remove" /&gt;
+&lt;!-- LiteRT declares these for downloading models through Play, which the app never does. --&gt;
+&lt;uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" /&gt;
+&lt;uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" tools:node="remove" /&gt;<!--/manifest--></code></pre>
+      </figure>
+    </div>
+
+    <h3 class="table-title">Every permission in the app</h3>
+    <table class="perms">
+      <thead>
+        <tr><th scope="col">Status</th><th scope="col">Permission</th><th scope="col">What it is for</th><th scope="col">Android</th></tr>
+      </thead>
+      <tbody>
+        <tr data-perm="android.permission.READ_MEDIA_IMAGES"><td class="group">Asked for</td><td class="name">READ_MEDIA_IMAGES</td><td>Show your photos</td><td class="ver">13 and later</td></tr>
+        <tr data-perm="android.permission.READ_MEDIA_VIDEO"><td class="group"></td><td class="name">READ_MEDIA_VIDEO</td><td>Show your videos</td><td class="ver">13 and later</td></tr>
+        <tr data-perm="android.permission.READ_MEDIA_VISUAL_USER_SELECTED"><td class="group"></td><td class="name">READ_MEDIA_VISUAL_USER_SELECTED</td><td>Lets you allow only the photos you pick, if you prefer</td><td class="ver">14 and later</td></tr>
+        <tr data-perm="android.permission.READ_EXTERNAL_STORAGE"><td class="group"></td><td class="name">READ_EXTERNAL_STORAGE</td><td>Show photos and videos on older Android versions</td><td class="ver">11 and 12</td></tr>
+        <tr data-perm="android.permission.ACCESS_MEDIA_LOCATION"><td class="group"></td><td class="name">ACCESS_MEDIA_LOCATION</td><td>Read the place stored in a photo, shown only in its details</td><td class="ver">All</td></tr>
+        <tr data-perm="android.permission.MANAGE_MEDIA"><td class="group"></td><td class="name">MANAGE_MEDIA</td><td>Optional: move to Trash and favourite without a system prompt each time. You switch it on in Settings</td><td class="ver">12 and later</td></tr>
+        <tr data-perm="app.plaingallery.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"><td class="group"></td><td class="name">DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION</td><td>Added by AndroidX so the app's own messages stay inside the app. No other app can hold it</td><td class="ver">All</td></tr>
+        <tr class="gap" aria-hidden="true"><td colspan="4"></td></tr>
+        <tr data-removed="android.permission.INTERNET" class="removed"><td class="group">Removed</td><td class="name">INTERNET</td><td>Any network connection: uploads, ads, analytics, downloads</td><td class="ver">None</td></tr>
+        <tr data-removed="android.permission.ACCESS_NETWORK_STATE" class="removed"><td class="group"></td><td class="name">ACCESS_NETWORK_STATE</td><td>Knowing whether you are online</td><td class="ver">None</td></tr>
+        <tr data-removed="android.permission.WAKE_LOCK" class="removed"><td class="group"></td><td class="name">WAKE_LOCK</td><td>Keeping the phone awake in the background</td><td class="ver">None</td></tr>
+        <tr data-removed="android.permission.FOREGROUND_SERVICE" class="removed"><td class="group"></td><td class="name">FOREGROUND_SERVICE</td><td>Running as a service while you use other apps</td><td class="ver">None</td></tr>
+        <tr data-removed="android.permission.FOREGROUND_SERVICE_DATA_SYNC" class="removed"><td class="group"></td><td class="name">FOREGROUND_SERVICE_DATA_SYNC</td><td>Syncing data in the background</td><td class="ver">None</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="showcase" id="tour" aria-labelledby="tour-h">
+  <div class="wrap showcase-grid">
+    <div class="showcase-index">
+      <h2 id="tour-h">Inside the app</h2>
+      <ul class="names" role="list">
+        <li><button type="button" data-shot="6" aria-pressed="true">Tidy up</button></li>
+        <li><button type="button" data-shot="4" aria-pressed="false">Share</button></li>
+        <li><button type="button" data-shot="3" aria-pressed="false">Viewer</button></li>
+        <li><button type="button" data-shot="8" aria-pressed="false">After dark</button></li>
+      </ul>
+      <div class="captions" aria-live="polite">
+        <p data-caption="6">Go through the Inbox one picture at a time: swipe left to delete, right to keep it in Photos. Oldest or largest first, with Undo.</p>
+        <p data-caption="4" hidden>One tap shares to WhatsApp or the app you used last. Recommended converts only what the other app can't open, such as HEIC, RAW, HEVC or WebM.</p>
+        <p data-caption="3" hidden>Photos and videos open full screen with Share, Edit, Favorite, Info and Delete. Make it your default viewer, from any app and from the camera.</p>
+        <p data-caption="8" hidden>The app follows your phone's light or dark theme and its wallpaper colours. The viewer and the editor are always dark.</p>
+      </div>
+    </div>
+    <div class="stage">
+      <figure class="phone phone-stage" data-ui>
+        <div class="screen">
+          <img id="stage-shot" src="shots/6.webp" width="540" height="1200" loading="lazy" alt="Tidy up: one WhatsApp image at a time, with Delete, Skip and Keep buttons">
+        </div>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="search" id="search" aria-labelledby="search-h">
+  <div class="search-field">
+    <div class="search-sticky">
+      <div class="sq" data-ui aria-live="polite">
+        <div class="sq-bar">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+          <span class="sq-text" id="sq-text">wa july 2024</span>
+        </div>
+        <ul class="sq-chips" id="sq-chips" role="list">
+          <li>July 2024</li><li>WhatsApp</li>
+        </ul>
+        <dl class="sq-detail" id="sq-detail">
+          <div><dt>When</dt><dd>1 Jul 2024 to 31 Jul 2024</dd></div>
+          <div><dt>From</dt><dd>WhatsApp</dd></div>
+        </dl>
+      </div>
+    </div>
+  </div>
+  <div class="search-copy">
+    <h2 id="search-h">Search the way you'd say it</h2>
+    <div class="block rise">
+      <p class="say">Type it like a message.</p>
+      <p>Plain words become filters: where a picture came from, what kind it is and when it was taken. Anything else is matched against file and folder names. This box runs the app's own rules.</p>
+      <label class="field">
+        <span class="visually-hidden">Try a search</span>
+        <input id="q" type="search" value="wa july 2024" autocomplete="off" spellcheck="false" enterkeyhint="search">
+      </label>
+    </div>
+    <div class="block rise">
+      <p class="say">Dates in plain words.</p>
+      <p>Today, yesterday, last week, a month, a day, a year, or a holiday such as Eid, with the days around it.</p>
+      <div class="choices" role="group" aria-label="Date examples">
+        <button type="button" data-q="yesterday">yesterday</button>
+        <button type="button" data-q="last week">last week</button>
+        <button type="button" data-q="17 august 2023">17 august 2023</button>
+        <button type="button" data-q="eid 2024">eid 2024</button>
+      </div>
+    </div>
+    <div class="block rise">
+      <p class="say">Where it came from.</p>
+      <p>WhatsApp, screenshots, the camera, downloads and Telegram, and also videos or favourites only.</p>
+      <div class="choices" role="group" aria-label="Source examples">
+        <button type="button" data-q="screenshot">screenshot</button>
+        <button type="button" data-q="telegram videos">telegram videos</button>
+        <button type="button" data-q="camera favorites 2025">camera favorites 2025</button>
+      </div>
+    </div>
+    <div class="block rise">
+      <p class="say">In English or Indonesian.</p>
+      <p>The same search works in both: kemarin is yesterday, tangkapan layar is a screenshot, lebaran is Eid.</p>
+      <div class="choices" role="group" aria-label="Indonesian examples">
+        <button type="button" data-q="video wa favorit dari kemarin">video wa favorit dari kemarin</button>
+        <button type="button" data-q="tangkapan layar minggu lalu">tangkapan layar minggu lalu</button>
+        <button type="button" data-q="nota bensin agustus">nota bensin agustus</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="features" id="features" aria-labelledby="features-h">
+  <div class="wrap">
+    <h2 id="features-h" class="indent">Everything else it does,<br> said plainly</h2>
+    <div class="features-grid">
+      <figure class="crop rise" data-ui>
+        <img src="shots/4-sheet.webp" width="540" height="675" loading="lazy" alt="The share sheet: Recommended, Original, Small and Custom, with a note that the photo is sent as is">
+      </figure>
+      <table class="rows">
+        <caption class="visually-hidden">Features</caption>
+        <tbody>
+          <tr><th scope="row">Grid</th><td>Pinch to change density; the grid follows your fingers. Drag the scrubber through years.</td><td class="since"></td></tr>
+          <tr><th scope="row">Speed</th><td>A local index with incremental sync, the system thumbnail cache and a Baseline Profile. Deletes apply at once, with Undo.</td><td class="since"></td></tr>
+          <tr><th scope="row">Photos</th><td>JPEG, PNG, WebP, GIF, HEIC/HEIF, AVIF, DNG and BMP. Ultra HDR on Android 14 and later.</td><td class="since"></td></tr>
+          <tr><th scope="row">Videos</th><td>MP4, MOV, 3GP, MKV, WebM and AVI, with H.264, HEVC, VP8/9, AV1 and MPEG-4.</td><td class="since"></td></tr>
+          <tr class="group-start"><th scope="row">Share</th><td>Original, Small (1600 px photos, 720p video) or Custom: JPG, PNG or WebP, 1080p, 720p or 480p.</td><td class="since"></td></tr>
+          <tr><th scope="row">Editor</th><td>Crop and rotate, filters, light and colour, pen and highlighter. Saves a copy next to the original with its date and place.</td><td class="since"></td></tr>
+          <tr><th scope="row">Trash</th><td>Deleted items go to the system Trash for 30 days. Nothing is deleted for good without asking.</td><td class="since"></td></tr>
+          <tr><th scope="row">Viewer</th><td>Opens photos and videos from any app and from the camera's preview button.</td><td class="since"></td></tr>
+          <tr class="group-start"><th scope="row">On this day</th><td>Photos from today's date in earlier years, as cards on top of Photos.</td><td class="since"><span class="next" data-v="0.3.0">Coming in 0.3.0</span></td></tr>
+          <tr><th scope="row">People</th><td>Faces grouped by person on the phone itself, with about 10 MB of bundled models. Name someone, then search for them.</td><td class="since"><span class="next" data-v="0.3.0">Coming in 0.3.0</span></td></tr>
+          <tr><th scope="row">Text in photos</th><td>Screenshots, receipts and tickets are read on the phone, so “boarding pass” or “rp 125.000” finds them.</td><td class="since"><span class="next" data-v="0.3.0">Coming in 0.3.0</span></td></tr>
+          <tr><th scope="row">Albums</th><td>Your own albums. Files stay where they are. Screenshots also show the app they were taken in.</td><td class="since"><span class="next" data-v="0.3.0">Coming in 0.3.0</span></td></tr>
+          <tr><th scope="row">Create</th><td>Collage, Instagram grid (3, 6 or 9 posts, numbered) and video trim, always saved as new files.</td><td class="since"><span class="next" data-v="0.3.0">Coming in 0.3.0</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="verify" id="verify" aria-labelledby="verify-h">
+  <div class="wrap">
+    <div class="column">
+      <h2 id="verify-h">Install it, then check it</h2>
+
+      <div class="exchange rise">
+        <p class="say">First, download the APK and its checksum.</p>
+        <div class="call">
+          <p>From the <a href="https://github.com/Matthew-Eucaristo/plain-gallery/releases/latest">latest release</a>, under Assets, take <strong>plain-gallery-<!--version-->v0.2.1<!--/version-->.apk</strong> and <strong>SHA256SUMS</strong>. On a computer, in the folder you saved them to:</p>
+<pre><code># Linux
+sha256sum -c SHA256SUMS
+# macOS
+shasum -a 256 -c SHA256SUMS</code></pre>
+        </div>
+        <div class="response" data-ui>
+<pre><code>plain-gallery-<!--version-->v0.2.1<!--/version-->.apk: OK</code></pre>
+        </div>
+      </div>
+
+      <div class="exchange rise">
+        <p class="say">Then, install it on your phone.</p>
+        <div class="call">
+          <p>Open the APK from your downloads. Android asks once whether your browser or Files app may install apps; allow it, then tap Install. Android 11 or later.</p>
+        </div>
+        <div class="response">
+          <p>Updates work the same way: open the newer APK and it installs over the old one, keeping your settings. There is no automatic update, because the app can't check for one.</p>
+        </div>
+      </div>
+
+      <div class="exchange rise">
+        <p class="say">Finally, see what it is allowed to do.</p>
+        <div class="call">
+          <p>With <code>aapt2</code> from the Android SDK build tools:</p>
+<pre><code>aapt2 dump permissions plain-gallery-<!--version-->v0.2.1<!--/version-->.apk</code></pre>
+        </div>
+        <div class="response wide" data-ui>
+<pre id="aapt-out"><code>package: app.plaingallery
+uses-permission: name='android.permission.READ_MEDIA_IMAGES'
+uses-permission: name='android.permission.READ_MEDIA_VIDEO'
+uses-permission: name='android.permission.READ_MEDIA_VISUAL_USER_SELECTED'
+uses-permission: name='android.permission.ACCESS_MEDIA_LOCATION'
+uses-permission: name='android.permission.READ_EXTERNAL_STORAGE' maxSdkVersion='32'
+uses-permission: name='android.permission.MANAGE_MEDIA'
+permission: app.plaingallery.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+uses-permission: name='app.plaingallery.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'</code></pre>
+          <p>No <strong>android.permission.INTERNET</strong>. CI runs the same check, <a href="https://github.com/Matthew-Eucaristo/plain-gallery/blob/main/scripts/check-permissions.sh">scripts/check-permissions.sh</a>, on every push and every release, and fails if anything outside this list appears. Prefer to build it yourself? <code>./gradlew :app:assembleRelease</code> from the <a href="https://github.com/Matthew-Eucaristo/plain-gallery">source</a>.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="faq" id="faq" aria-labelledby="faq-h">
+  <div class="wrap faq-grid">
+    <div class="faq-list">
+      <h2 id="faq-h">Questions</h2>
+      <div class="qa">
+        <h3><button type="button" aria-expanded="false">Why no internet permission at all?</button></h3>
+        <div class="a"><p>So the app can't upload, track or show ads: not on purpose, not by mistake and not through a library. A gallery has no reason to go online, and without the permission Android won't let it.</p></div>
+      </div>
+      <div class="qa">
+        <h3><button type="button" aria-expanded="false">How do I get updates?</button></h3>
+        <div class="a"><p>Download the new APK from GitHub Releases and open it; it installs over the old one and keeps your data. The app can't tell you a new version exists, so watch the repository's releases if you want to know.</p></div>
+      </div>
+      <div class="qa">
+        <h3><button type="button" aria-expanded="false">Is it on Google Play?</button></h3>
+        <div class="a"><p>Not yet: it is in review, starting with closed testing. Until then GitHub Releases is the place to get it. Google Play signs its copy with its own key, so a Play install and a GitHub install can't update each other.</p></div>
+      </div>
+      <div class="qa">
+        <h3><button type="button" aria-expanded="false">What happens when I delete something?</button></h3>
+        <div class="a"><p>It goes to Android's system Trash, which keeps it for 30 days, and you can Undo straight away. Nothing is deleted for good without asking you first.</p></div>
+      </div>
+      <div class="qa">
+        <h3><button type="button" aria-expanded="false">Does it change my photos?</button></h3>
+        <div class="a"><p>No. The editor and the share converter always write a new file; the original stays as it was. Albums only point to photos and never move or copy them.</p></div>
+      </div>
+      <div class="qa">
+        <h3><button type="button" aria-expanded="false">Does it replace my phone's gallery?</button></h3>
+        <div class="a"><p>It sits next to it. You can choose it as the default app for opening photos and videos. Uninstalling it removes only its own index and settings; your photos stay on the phone.</p></div>
+      </div>
+      <div class="qa">
+        <h3><button type="button" aria-expanded="false">Where do face groups and photo text go?</button></h3>
+        <div class="a"><p>Nowhere. Both run on the phone with models bundled in the app, and turning either off in Settings deletes its data at once. <span class="next" data-v="0.3.0">Both arrive in 0.3.0.</span></p></div>
+      </div>
+      <div class="qa">
+        <h3><button type="button" aria-expanded="false">Which phones and languages?</button></h3>
+        <div class="a"><p>Android 11 or later. The app and its search speak English and Indonesian.</p></div>
+      </div>
+    </div>
+    <div class="faq-pane" aria-hidden="true"><div class="pane-in"></div></div>
+  </div>
+</section>
+
+</main>
+
+<footer class="board">
+  <div class="tile t-statement">
+    <p class="big">Your photos, nothing else.</p>
+    <p class="legal">Open source under the Apache License 2.0. Read the <a href="privacy.html">privacy policy</a>.</p>
+  </div>
+  <nav class="tile t-nav" aria-label="Project links">
+    <ul role="list">
+      <li><a href="https://github.com/Matthew-Eucaristo/plain-gallery/releases/latest">Latest release</a></li>
+      <li><a href="https://github.com/Matthew-Eucaristo/plain-gallery">Source code</a></li>
+      <li><a href="privacy.html">Privacy policy</a></li>
+      <li><a href="https://github.com/Matthew-Eucaristo/plain-gallery/blob/main/docs/SPEC.md">Spec and roadmap</a></li>
+    </ul>
+  </nav>
+  <div class="tile t-facts">
+    <p><!--version-->v0.2.1<!--/version--></p>
+    <p>Android 11 or later</p>
+    <p>English, Indonesian</p>
+  </div>
+  <div class="tile t-contact">
+    <p>Questions or a bug?</p>
+    <a class="big" href="https://github.com/Matthew-Eucaristo/plain-gallery/issues">Open an issue</a>
+  </div>
+  <div class="tile t-word" aria-hidden="true"><span>Plain Gallery</span></div>
+  <a class="tile t-cta" href="https://github.com/Matthew-Eucaristo/plain-gallery/releases/latest">
+    <span class="big">Get the APK</span>
+    <svg viewBox="0 0 48 48" width="56" height="56" aria-hidden="true"><path d="M10 38 38 10M16 10h22v22" fill="none" stroke="currentColor" stroke-width="4"/></svg>
+  </a>
+</footer>
+
+</body>
+</html>
