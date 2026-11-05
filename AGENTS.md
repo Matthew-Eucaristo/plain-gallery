@@ -32,6 +32,8 @@ Product spec and roadmap: `docs/SPEC.md`.
   All screens read one `Library` snapshot; first frames use `MediaRepository.snapshot()` so nothing flashes empty.
 - Sync removes rows only with full media access (`hasFullMediaAccess`, core:data): under Android 14+ "Select photos" MediaStore hides
   the rest, which must not be read as deleted (faces and text would go with them). A null MediaStore cursor throws and aborts the pass.
+  Under partial access the library lists only readable ids (other rows stay in Room), and face/text indexing pauses
+  (`MediaRepository.fullAccess`): never save an unreadable photo as scanned or forget results while access is partial.
 - Thumbnails come from `ContentResolver.loadThumbnail` at one size (`THUMBNAIL_PX`), memory cache only, no disk cache.
   Loads pass a `CancellationSignal`, so cells that leave the screen in a fling stop decoding. Only the viewer decodes
   originals (subsampled); Tidy cards and their prefetch use `rememberScreenImageRequest` (screen size, one key; videos = a frame).
