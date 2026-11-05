@@ -176,7 +176,14 @@ class TextEngine private constructor(
             val recognizer = try {
                 val model = assets.open(RECOGNIZER).use { it.readBytes() }
                 val buffer = ByteBuffer.allocateDirect(model.size).order(ByteOrder.nativeOrder()).put(model).rewind() as ByteBuffer
-                Interpreter(buffer, Interpreter.Options().setNumThreads(2))
+                Interpreter(buffer, Interpreter.Options().setNumThreads(2)).also { interpreter ->
+                    try {
+                        Recognizer.checkDictionary(interpreter.getOutputTensor(0).shape().last(), characters.size)
+                    } catch (e: IllegalStateException) {
+                        interpreter.close()
+                        throw e
+                    }
+                }
             } catch (e: Exception) {
                 detector.close()
                 throw e

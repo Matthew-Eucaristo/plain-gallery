@@ -5,9 +5,11 @@ import android.content.Context
 import android.os.SystemClock
 import android.provider.MediaStore
 import android.util.Log
+import app.plaingallery.core.data.Throttle
 import app.plaingallery.core.data.analysisDispatcher
 import app.plaingallery.core.data.decodeUpright
 import app.plaingallery.core.data.settings.SettingsRepository
+import app.plaingallery.core.data.workList
 import app.plaingallery.core.model.Library
 import app.plaingallery.core.model.Media
 import app.plaingallery.core.model.MediaSource
@@ -24,10 +26,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -65,11 +65,15 @@ class TextRepository internal constructor(
     private val index = HashMap<Long, String>()
     private var epoch = 0
 
+    /** Results reach [texts] at most this often while reading; each publish rebuilds the [Library]. */
+    private val publishing = Throttle(PUBLISH_MS)
+    private var unpublished = false
+
     init {
         scope.launch {
             settings.textSearch.distinctUntilChanged().flatMapLatest { enabled ->
                 if (!enabled) flowOf(null)
-                else combine(foreground, library.filterNotNull().map(::work).distinctUntilChanged()) { fg, work -> fg to work }
+                else combine(foreground, library.workList(::work)) { fg, work -> fg to work }
             }.collectLatest { state ->
                 if (state == null) {
                     _progress.value = TextProgress()
@@ -114,6 +118,7 @@ class TextRepository internal constructor(
             scanned.clear()
             index.clear()
             epoch++
+            unpublished = false
             loaded = true
             texts.value = emptyMap()
             _progress.value = TextProgress()
@@ -140,6 +145,13 @@ class TextRepository internal constructor(
             dao.withText().forEach { index[it.mediaId] = normalize(it.text) }
         }
         loaded = true
+        publish()
+    }
+
+    /** Must hold [mutex]. */
+    private fun publish() {
+        unpublished = false
+        publishing.reset()
         texts.value = HashMap(index)
     }
 
@@ -152,7 +164,7 @@ class TextRepository internal constructor(
                     scanned.remove(it)
                     index.remove(it)
                 }
-                texts.value = HashMap(index)
+                publish()
             }
             epoch
         }
@@ -179,7 +191,9 @@ class TextRepository internal constructor(
             pending.clear()
             _progress.value = TextProgress(total, total, running = false)
         } finally {
+            // Done, paused or restarted: keep what was read and make it searchable.
             flush(pending, runEpoch)
+            withContext(NonCancellable) { mutex.withLock { if (unpublished) publish() } }
             withContext(NonCancellable + analysisDispatcher) { engine.close() }
         }
     }
@@ -212,7 +226,7 @@ class TextRepository internal constructor(
                     scanned[item.mediaId] = item.sizeBytes
                     if (item.text.isBlank()) index.remove(item.mediaId) else index[item.mediaId] = normalize(item.text)
                 }
-                texts.value = HashMap(index)
+                if (publishing.tryAcquire()) publish() else unpublished = true
             }
         }
     }
@@ -222,6 +236,7 @@ class TextRepository internal constructor(
         const val START_DELAY_MS = 4_000L
         const val FLUSH_PHOTOS = 12
         const val FLUSH_MS = 4_000L
+        const val PUBLISH_MS = 20_000L
 
         /** Camera and chat photos: text in them is large, so a smaller decode reads it just as well. */
         const val PHOTO_PX = 1600

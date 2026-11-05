@@ -5,9 +5,11 @@ import android.content.Context
 import android.os.SystemClock
 import android.provider.MediaStore
 import android.util.Log
+import app.plaingallery.core.data.Throttle
 import app.plaingallery.core.data.analysisDispatcher
 import app.plaingallery.core.data.decodeUpright
 import app.plaingallery.core.data.settings.SettingsRepository
+import app.plaingallery.core.data.workList
 import app.plaingallery.core.faces.FaceEngine
 import app.plaingallery.core.faces.RecognizedFace
 import app.plaingallery.core.model.FaceBox
@@ -28,10 +30,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -82,6 +82,10 @@ class FaceRepository internal constructor(
     private val scanned = HashMap<Long, Long>()
     private var unmerged = 0
 
+    /** Results reach [people] at most this often while indexing; see [publishSoon]. */
+    private val publishing = Throttle(PUBLISH_MS)
+    private var unpublished = false
+
     /** Bumped by [deleteAll] so a batch analyzed before the delete is dropped instead of saved. */
     private var epoch = 0
 
@@ -89,7 +93,7 @@ class FaceRepository internal constructor(
         scope.launch {
             settings.faceGrouping.distinctUntilChanged().flatMapLatest { enabled ->
                 if (!enabled) flowOf(null)
-                else combine(foreground, library.filterNotNull().map(::work).distinctUntilChanged()) { fg, work -> fg to work }
+                else combine(foreground, library.workList(::work)) { fg, work -> fg to work }
             }.collectLatest { state ->
                 if (state == null) {
                     _progress.value = FaceProgress()
@@ -189,6 +193,7 @@ class FaceRepository internal constructor(
         clusterer = FaceClusterer()
         unmerged = 0
         epoch++
+        unpublished = false
         loaded = true
         people.value = People.Empty
         _progress.value = FaceProgress()
@@ -230,6 +235,8 @@ class FaceRepository internal constructor(
                 faces[record.id] = record
                 if (record.personId != FaceEntity.NO_PERSON) clusterer.add(record.personId, record.embedding)
             }
+            // What was saved was merged before; the next merge only needs to look at groups that change.
+            clusterer.markMerged()
         }
         loaded = true
         publish()
@@ -273,8 +280,9 @@ class FaceRepository internal constructor(
             withContext(NonCancellable) { mutex.withLock { mergeGroups() } }
             _progress.value = FaceProgress(total, total, running = false)
         } finally {
-            // Paused (app left the foreground) or restarted: keep what was already analyzed.
+            // Paused (app left the foreground) or restarted: keep what was already analyzed, and show it.
             flush(pending, runEpoch)
+            withContext(NonCancellable) { mutex.withLock { if (unpublished) publish() } }
             withContext(NonCancellable + dispatcher) { engine.close() }
         }
     }
@@ -329,13 +337,16 @@ class FaceRepository internal constructor(
                 }
                 batch.forEach { scanned[it.first.id] = it.first.sizeBytes }
                 unmerged += batch.size
-                if (unmerged >= MERGE_EVERY) mergeGroups() else publish()
+                if (unmerged >= MERGE_EVERY) mergeGroups(soon = true) else publishSoon()
             }
         }
     }
 
-    /** Joins groups that turned out to be the same person. Groups the user touched are never joined to each other. */
-    private suspend fun mergeGroups() {
+    /**
+     * Joins groups that turned out to be the same person. Groups the user touched are never joined to each other.
+     * Must hold [mutex]; [soon] publishes through the throttle (mid-run).
+     */
+    private suspend fun mergeGroups(soon: Boolean = false) {
         val moves = withContext(dispatcher) {
             clusterer.merge(
                 canMerge = { a, b -> !(a in persons && b in persons) },
@@ -347,7 +358,7 @@ class FaceRepository internal constructor(
             dao.movePersons(moves)
             faces.values.forEach { face -> moves[face.personId]?.let { face.personId = it } }
         }
-        publish()
+        if (soon) publishSoon() else publish()
     }
 
     /** Must hold [mutex]. */
@@ -378,8 +389,15 @@ class FaceRepository internal constructor(
         publish()
     }
 
-    /** Must hold [mutex]. Rebuilds the [People] every screen reads. */
+    /** Must hold [mutex]. While indexing: publish only every [PUBLISH_MS], the rest is published at the end. */
+    private fun publishSoon() {
+        if (publishing.tryAcquire()) publish() else unpublished = true
+    }
+
+    /** Must hold [mutex]. Rebuilds the [People] every screen reads (and with it the whole [Library]). */
     private fun publish() {
+        unpublished = false
+        publishing.reset()
         val groups = HashMap<Long, MutableList<FaceRecord>>()
         faces.values.forEach { face ->
             if (face.personId != FaceEntity.NO_PERSON) groups.getOrPut(face.personId) { ArrayList() }.add(face)
@@ -402,6 +420,7 @@ class FaceRepository internal constructor(
         const val FLUSH_PHOTOS = 12
         const val FLUSH_MS = 4_000L
         const val MERGE_EVERY = 400
+        const val PUBLISH_MS = 20_000L
 
         fun FloatArray.toBytes(): ByteArray =
             ByteBuffer.allocate(size * 4).order(ByteOrder.LITTLE_ENDIAN).also { it.asFloatBuffer().put(this) }.array()

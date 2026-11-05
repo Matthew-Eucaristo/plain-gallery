@@ -90,7 +90,13 @@ fun MediaBrowser(
     val actions = rememberMediaActions()
     var sharing by remember { mutableStateOf<List<Media>?>(null) }
     var confirmDelete by remember { mutableStateOf<List<Media>?>(null) }
-    val selected = remember(items, selection.ids) { items.orEmpty().filter { it.id in selection.ids } }
+    // Looked up by id, in grid order: a drag changes the selection many times a second, and filtering a
+    // 50k-item library on each change made drag-select stutter. The index is built only once selecting starts.
+    val indexOfId = remember(items) { lazy(LazyThreadSafetyMode.NONE) { items.orEmpty().withIndex().associate { (i, m) -> m.id to i } } }
+    val selected = remember(indexOfId, selection.ids) {
+        val list = items.orEmpty()
+        if (selection.ids.isEmpty()) emptyList() else selection.ids.mapNotNull { indexOfId.value[it] }.sorted().map { list[it] }
+    }
     val trashUndo = rememberTrashWithUndo(actions, snackbarHostState)
     var addingToAlbum by remember { mutableStateOf<List<Media>?>(null) }
     val graph = LocalDataGraph.current

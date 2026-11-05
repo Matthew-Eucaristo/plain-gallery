@@ -15,7 +15,7 @@ Product spec and roadmap: `docs/SPEC.md`.
 ## Modules
 - `core:model` — pure Kotlin domain: `Media`, `Library` (cached views per snapshot, incl. `people` and `memories(today)`), `MediaCollection`, `SourceClassifier`, `SearchQueryParser`, `Memories` (on this day), `FaceClusterer`, `People`. Unit-tested.
 - `core:faces` — `FaceEngine` (LiteRT: YuNet detect → 5-point align → SFace 128-d embedding); pure `YuNet` decoding and `FaceAlignment` are unit-tested. Models in `src/main/assets/faces`, rebuilt by `scripts/convert-face-models.py`.
-- `core:text` — `TextEngine` (LiteRT: tiled DB detection → per-line CTC recognition, dynamic width via the classic `org.tensorflow.lite.Interpreter.resizeInput`, since `CompiledModel` cannot resize); pure `TextDetection`/`Recognizer` are unit-tested. Models rebuilt by `scripts/convert-text-models.py`.
+- `core:text` — `TextEngine` (LiteRT: tiled DB detection → per-line CTC recognition, dynamic width via the classic `org.tensorflow.lite.Interpreter.resizeInput`, since `CompiledModel` cannot resize); pure `TextDetection`/`Recognizer` are unit-tested. A dictionary that does not match the recognizer's class count fails at load. Models rebuilt by `scripts/convert-text-models.py`.
 - `core:data` — MediaStore scanner, Room index, `MediaRepository` (sync + optimistic hide/favorite), `MediaWriter` (create*Request), share/convert, settings, `FaceRepository` (face index in `faces.db`, clustering, names), `TextRepository` (`text.db`), `AlbumRepository` (`albums.db`), `MediaSaver` + `VideoTrimmer` for the creative tools.
 - `core:ui` — theme, thumbnail pipeline, `MediaGrid` (pinch, scrubber, drag-select), `MediaBrowser`, share sheet, `MediaActions`.
 - `feature:{library,viewer,search,tidy,settings,editor,create}` — screens (`create`: collage, Instagram grid, video trim, opened through `LocalCreateActions` from the selection toolbar and viewer); features never depend on each other (the viewer opens the editor through `ACTION_EDIT` + its own package, handled by `EditActivity`).
@@ -31,6 +31,8 @@ Product spec and roadmap: `docs/SPEC.md`.
 - Sync removes rows only with full media access (`hasFullMediaAccess`, core:data): under Android 14+ "Select photos" MediaStore hides
   the rest, which must not be read as deleted (faces and text would go with them). A null MediaStore cursor throws and aborts the pass.
 - Thumbnails come from `ContentResolver.loadThumbnail` at one size (`THUMBNAIL_PX`), memory cache only, no disk cache.
+  Loads pass a `CancellationSignal`, so cells that leave the screen in a fling stop decoding. Only the viewer decodes
+  originals (subsampled); Tidy cards and their prefetch use `rememberScreenImageRequest` (screen size, one key; videos = a frame).
 - Deletes go to the system Trash (`createTrashRequest`), applied optimistically with Undo. Never delete permanently without confirmation.
 - `kept` table is user data (incoming items promoted to Photos): migrations must preserve it; the `media` table is rebuildable.
   Writes go through `MediaRepository.keep`/`unkeep`, which run one at a time in call order in the process scope (`SerialQueue`).
@@ -39,6 +41,8 @@ Product spec and roadmap: `docs/SPEC.md`.
 - `albums.db` (user albums) is user data: keep both tables in migrations. `text.db` is rebuildable.
 - Creative tools and the editor only ever add new files (MediaStore insert with `IS_PENDING`); originals are never modified.
 - Faces and OCR share one min-priority `analysisDispatcher` thread so they take turns per photo.
+  Their work lists are rebuilt only when the media list changes (`workList`), and results are published at most every 20 s
+  while indexing (`Throttle`): every publish rebuilds the whole `Library`. Face merge compares only groups changed since the last pass.
 - Face indexing runs only while the app is in the foreground, one photo at a time on a min-priority thread with 2 LiteRT threads, saving every few photos; never in a service or WorkManager (no `WAKE_LOCK`). Turning "Group faces" off deletes all face data.
 - Clustering errs towards splitting (assign 0.48, merge 0.55 cosine on SFace); users join groups by giving the same name. Groups the user named or hid are never auto-merged with each other.
 - String resource names must be unique across modules (they merge in the app). Check:
@@ -57,6 +61,7 @@ Product spec and roadmap: `docs/SPEC.md`.
 - Device testing: adb tap helpers break in zsh (no word splitting); write them as bash scripts. adb can't multi-touch: test pinch with a throwaway UiAutomator test (`UiObject.performTwoPointerGesture`) in `baselineprofile`, run against the `benchmarkRelease` build. Swipes starting within ~80 px of the left/right edge trigger system Back.
 - Stress testing: `monkey -p app.plaingallery --pct-syskeys 0 --pct-flip 0` on the release build (same signing key, so `install -r` keeps the `kept` table). Disable the shade first (`cmd statusbar send-disable-flag statusbar-expand`, undo with `none`). It can change in-app settings and save editor copies: check and clean up afterwards. Launch with the launcher intent (`monkey -p app.plaingallery -c android.intent.category.LAUNCHER 1`); `am start -n` creates extra tasks.
 - Spammed taps land during transitions: only the top Nav3 entry may push/pop (`GalleryApp.kt`), `MediaActions` runs one system request at a time and undoes the optimistic change if the screen leaves before the result.
+- Drag-select changes the selection per cell: never filter the whole item list per selection change (`MediaBrowser` maps ids to indices).
 - MediaStore renames trashed files to `.trashed-<expiry>-<name>`; show the original name.
 - Home tabs are a `HorizontalPager` keyed by tab; neighbours are composed only 1 s after start (`beyondViewportPageCount`) to keep cold start to one grid. Search focuses its field only when its page has settled.
 - `ImageDecoder` sizes and crops are in upright (EXIF-rotated) coordinates; face boxes are stored as fractions of that upright image.

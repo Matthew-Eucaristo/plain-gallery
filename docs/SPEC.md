@@ -29,7 +29,7 @@
 |---|---|
 | Cold start → grid terisi | < 500 ms (data dari index lokal, bukan scan MediaStore) |
 | Buka foto dari grid | frame pertama < 50 ms (pakai thumbnail yang sudah di memori sebagai placeholder) |
-| Scroll grid | tanpa jank, thumbnail dari cache sistem |
+| Scroll grid | tanpa jank, thumbnail dari cache sistem; thumbnail yang sudah lewat saat fling dibatalkan |
 | Hapus 1 atau 500 foto | item hilang dari layar di frame berikutnya (optimistic), lalu sistem memproses |
 | Kirim ke WhatsApp | 2 ketukan dari viewer: **Bagikan → WhatsApp** |
 | Hasil pencarian | < 50 ms per ketukan huruf (filter di memori) |
@@ -90,7 +90,7 @@ Pengaturan dibuka dari ikon di top bar.
 - Kartu saran: "143 kiriman lebih dari 60 hari · 820 MB → Pindahkan ke Sampah" (dengan konfirmasi).
 
 ### 5.6 Rapikan (swipe triage)
-- Satu kartu besar per foto. **Geser kiri = Buang**, **kanan = Simpan** (pindah ke Foto). Tombol yang sama di bawah + **Lewati** + **Urungkan**.
+- Satu kartu besar per foto, didekode seukuran layar (bukan resolusi penuh, juga untuk 3 kartu berikutnya yang disiapkan); video tampil sebagai satu frame. **Geser kiri = Buang**, **kanan = Simpan** (pindah ke Foto). Tombol yang sama di bawah + **Lewati** + **Urungkan**.
 - Urutan: terlama atau terbesar.
 - Yang dibuang dikumpulkan lalu dikirim ke Sampah **sekaligus** saat selesai (satu dialog sistem, atau tanpa dialog bila izin "Kelola media" aktif).
 - Simpan dan Urungkan disimpan berurutan sesuai ketukan, juga saat diketuk cepat atau layar langsung ditutup.
@@ -153,6 +153,7 @@ Pengaturan dibuka dari ikon di top bar.
 - PP-OCRv6 tiny (Apache-2.0, 49 bahasa termasuk Indonesia & Inggris) via LiteRT di CPU, ±2 MB. Tanpa internet.
 - Urutan: screenshot dulu, lalu kiriman lain, lalu foto kamera; terbaru dulu. Saat app terbuka saja, bergantian dengan pengenalan wajah di satu thread prioritas rendah.
 - Deteksi per ubin 736×736 (tumpang tindih 64 px), lalu tiap baris dibaca dengan lebar mengikuti panjang baris. Uji: 98,9% kata terbaca di screenshot sintetis.
+- Hasil bacaan masuk ke pencarian paling sering tiap ±20 detik selama proses. Kamus karakter dicek terhadap model saat mulai; jika tidak cocok, pembacaan berhenti (tidak ada teks rusak yang disimpan).
 - Cari mencocokkan teks di foto (tanpa beda huruf besar/kecil dan aksen). Info foto menampilkan "Teks di foto ini" + **Salin teks**.
 - Bisa dimatikan di Pengaturan (hasil bacaan dihapus).
 
@@ -180,6 +181,7 @@ Pengaturan dibuka dari ikon di top bar.
 ### 5.16 Orang (pengelompokan wajah)
 - Semua di HP: YuNet (deteksi + 5 titik wajah, MIT) → wajah diluruskan 112×112 → SFace (embedding 128-d, Apache-2.0) via LiteRT di CPU. Model ±10 MB dibundel; tanpa internet. Detail & pengukuran: `core/faces/MODELS.md`.
 - Yang dianalisis: foto (bukan video), Foto dulu lalu kiriman, terbaru dulu; screenshot dilewati. Hanya saat app terbuka, satu foto per waktu di thread prioritas rendah; progres disimpan tiap beberapa foto dan dilanjutkan nanti. File yang berubah dianalisis ulang; yang terhapus ikut hilang.
+- Hasil baru muncul di layar paling sering tiap ±20 detik selama proses (bukan tiap beberapa foto, karena tiap kali seluruh library disusun ulang); penggabungan hanya membandingkan kelompok yang berubah sejak penggabungan terakhir.
 - Wajah dilewati jika tidak yakin (skor < 0.7), kecil (< 40 px) atau menyamping.
 - Pengelompokan bertahap: wajah masuk ke kelompok dengan rata-rata terdekat (cosine ≥ 0.48) atau membuat kelompok baru; kelompok yang ternyata sama digabung (≥ 0.55). Lebih baik terpecah daripada tercampur.
 - Kelompok tanpa nama tampil jika ada di ≥ 3 foto; yang bernama selalu tampil, di depan.

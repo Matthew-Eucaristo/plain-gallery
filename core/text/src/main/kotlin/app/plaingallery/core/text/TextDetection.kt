@@ -144,6 +144,18 @@ object Recognizer {
     const val HEIGHT = 48
 
     /**
+     * The recognizer's output has one class per dictionary line plus the CTC blank. A dictionary that does not
+     * match the model (a model update without its dictionary) would map classes to the wrong characters and
+     * store garbled text for every photo, so it fails before reading anything.
+     */
+    fun checkDictionary(modelClasses: Int, dictionarySize: Int) {
+        check(modelClasses == dictionarySize + 1) {
+            "Text dictionary has $dictionarySize characters but the recognizer outputs $modelClasses classes " +
+                "(expected ${dictionarySize + 1}: one per character plus the blank)"
+        }
+    }
+
+    /**
      * Greedy CTC over [steps] rows of [classes] logits: best class per step, repeats collapsed, blank
      * (class 0) dropped; class k is `characters[k - 1]`. Confidence is the mean softmax probability of
      * the kept steps (0 when nothing was read).

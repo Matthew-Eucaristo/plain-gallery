@@ -57,7 +57,7 @@ import app.plaingallery.core.ui.actions.rememberMediaActions
 import app.plaingallery.core.ui.format.dayLabel
 import app.plaingallery.core.ui.format.formatBytes
 import app.plaingallery.core.ui.format.sourceLabel
-import app.plaingallery.core.ui.image.rememberFullImageRequest
+import app.plaingallery.core.ui.image.rememberScreenImageRequest
 import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
@@ -191,7 +191,7 @@ private fun SwipeCard(media: Media, onDecide: (Decision) -> Unit) {
                     .background(Color.Black),
             ) {
                 AsyncImage(
-                    model = rememberFullImageRequest(media),
+                    model = rememberScreenImageRequest(media),
                     contentDescription = media.displayName,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier.fillMaxSize(),
@@ -272,13 +272,13 @@ private fun Done(vm: TidyViewModel, onFinish: () -> Unit) {
     )
 }
 
-/** Decode the next cards ahead of time so swiping never waits. */
+/** Decode the next cards ahead of time (at screen size, same cache key as the card) so swiping never waits. */
 @Composable
 private fun Prefetch(upcoming: List<Media>) {
     val context = LocalContext.current
     upcoming.forEach { media ->
         key(media.id) {
-            val request = rememberFullImageRequest(media)
+            val request = rememberScreenImageRequest(media)
             LaunchedEffect(Unit) { SingletonImageLoader.get(context).enqueue(ImageRequest.Builder(request).build()) }
         }
     }

@@ -74,4 +74,11 @@ class TextDetectionTest {
         assertTrue(confidence > 0.99f)
         assertEquals("" to 0f, Recognizer.decode(FloatArray(classes) { if (it == 0) 1f else 0f }, 1, classes, chars))
     }
+
+    @Test fun dictionaryMustMatchTheModel() {
+        Recognizer.checkDictionary(modelClasses = 6906, dictionarySize = 6905)
+        val error = runCatching { Recognizer.checkDictionary(modelClasses = 6906, dictionarySize = 6904) }.exceptionOrNull()
+        assertTrue(error is IllegalStateException)
+        assertTrue(runCatching { Recognizer.checkDictionary(modelClasses = 97, dictionarySize = 97) }.isFailure)
+    }
 }

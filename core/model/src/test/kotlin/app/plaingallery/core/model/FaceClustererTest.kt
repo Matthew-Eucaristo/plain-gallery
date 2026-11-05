@@ -81,4 +81,47 @@ class FaceClustererTest {
         clusterer.reserve(1)
         assertNotEquals(1L, clusterer.assign(unit()))
     }
+
+    @Test fun loadedStateIsNotMergedAgainUntilAGroupChanges() {
+        val person = unit()
+        val clusterer = FaceClusterer()
+        // Two groups of the same person, as restored from the index (kept apart by an earlier decision).
+        clusterer.add(1, face(person, 0.3f))
+        clusterer.add(2, face(person, 0.3f))
+        clusterer.markMerged()
+        assertTrue(clusterer.merge().isEmpty())
+        // A new face of group 2 makes it worth comparing again.
+        clusterer.add(2, face(person, 0.3f))
+        assertEquals(mapOf(1L to 2L), clusterer.merge())
+        assertEquals(3, clusterer.size(2))
+    }
+
+    @Test fun mergeComparesChangedGroupsWithUnchangedOnes() {
+        val people = List(3) { unit() }
+        val clusterer = FaceClusterer(assignThreshold = 0.99f)
+        val first = people.map { clusterer.assign(face(it, 0.3f)) }
+        clusterer.merge()
+        assertEquals(3, clusterer.groupCount)
+        // A new, separate group of person 0: only it changed, and it finds its match among the old ones.
+        clusterer.assign(face(people[0], 0.3f))
+        assertEquals(4, clusterer.groupCount)
+        val moves = clusterer.merge()
+        assertEquals(1, moves.size)
+        assertEquals(first[0], moves.values.single())
+        assertEquals(3, clusterer.groupCount)
+        assertTrue(clusterer.merge().isEmpty())
+    }
+
+    @Test fun vetoedPairIsComparedAgainNextTime() {
+        val person = unit()
+        val clusterer = FaceClusterer(assignThreshold = 0.99f)
+        val a = clusterer.assign(face(person, 0.3f))
+        val b = clusterer.assign(face(person, 0.3f))
+        var allowed = false
+        assertTrue(clusterer.merge(canMerge = { _, _ -> allowed }).isEmpty())
+        allowed = true
+        assertEquals(1, clusterer.merge(canMerge = { _, _ -> allowed }).size)
+        assertEquals(1, clusterer.groupCount)
+        assertTrue(clusterer.size(a) + clusterer.size(b) == 2)
+    }
 }

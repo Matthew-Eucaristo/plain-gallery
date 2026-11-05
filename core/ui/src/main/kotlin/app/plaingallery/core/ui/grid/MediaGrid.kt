@@ -203,6 +203,8 @@ fun MediaGrid(
 
     // By id, not index: the list can change mid-drag (a download lands, a sync removes items).
     var dragAnchor by remember { mutableStateOf<Long?>(null) }
+    // The finger reports many moves per cell; the selection (and everything reading it) changes only per cell.
+    var dragTarget by remember { mutableStateOf<Long?>(null) }
     val callbacks = rememberUpdatedState(
         GridGestureCallbacks(
             onTap = { id ->
@@ -211,10 +213,13 @@ fun MediaGrid(
             onLongPress = { id ->
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 dragAnchor = id
+                dragTarget = id
                 selection.beginRange()
                 selection.updateRange(listOf(id))
             },
             onDragTo = { id ->
+                if (id == dragTarget) return@GridGestureCallbacks
+                dragTarget = id
                 val anchor = dragAnchor?.let { indexOfId[it] } ?: return@GridGestureCallbacks
                 val current = indexOfId[id] ?: return@GridGestureCallbacks
                 val range = if (anchor <= current) anchor..current else current..anchor
@@ -222,6 +227,7 @@ fun MediaGrid(
             },
             onDragEnd = {
                 dragAnchor = null
+                dragTarget = null
                 selection.endRange()
             },
         ),

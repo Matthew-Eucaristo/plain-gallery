@@ -1,8 +1,13 @@
 package app.plaingallery.core.data
 
+import app.plaingallery.core.model.Library
 import java.util.concurrent.Executors
 import kotlinx.coroutines.ExecutorCoroutineDispatcher
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
 
 /**
  * The one thread on-device analysis (faces, text) runs on, at the lowest priority: the indexers take
@@ -16,3 +21,13 @@ internal val analysisDispatcher: ExecutorCoroutineDispatcher by lazy {
         }
     }.asCoroutineDispatcher()
 }
+
+/**
+ * An indexer's work list, rebuilt only when the media list itself changes. Publishing faces or text also makes
+ * a new [Library] (with the same items); walking every item again for that was wasted work.
+ */
+internal fun <W> Flow<Library?>.workList(build: (Library) -> W): Flow<W> =
+    filterNotNull()
+        .distinctUntilChanged { a, b -> a.items === b.items }
+        .map(build)
+        .distinctUntilChanged()

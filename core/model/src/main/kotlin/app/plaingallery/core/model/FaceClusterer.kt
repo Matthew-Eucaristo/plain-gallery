@@ -34,6 +34,9 @@ class FaceClusterer(
     private val groups = LinkedHashMap<Long, Group>()
     private var nextId = 1L
 
+    /** Groups changed since the last [merge]; only these can have come close to another group. */
+    private val dirty = HashSet<Long>()
+
     val groupCount: Int get() = groups.size
 
     fun size(id: Long): Int = groups[id]?.count ?: 0
@@ -43,7 +46,13 @@ class FaceClusterer(
         require(id > 0) { "Group ids are positive" }
         val group = groups.getOrPut(id) { Group(dimensions) }
         accumulate(group, embedding, +1f)
+        dirty += id
         if (id >= nextId) nextId = id + 1
+    }
+
+    /** Everything so far has been merged already (e.g. the state just loaded from the index). */
+    fun markMerged() {
+        dirty.clear()
     }
 
     /**
@@ -59,7 +68,12 @@ class FaceClusterer(
     fun remove(id: Long, embedding: FloatArray) {
         val group = groups[id] ?: return
         accumulate(group, embedding, -1f)
-        if (group.count <= 0) groups.remove(id)
+        if (group.count <= 0) {
+            groups.remove(id)
+            dirty -= id
+        } else {
+            dirty += id
+        }
     }
 
     /** Adds a new face and returns its group, existing or new. */
@@ -82,9 +96,11 @@ class FaceClusterer(
     fun similarity(id: Long, embedding: FloatArray): Float? = groups[id]?.let { dot(it.centroid, embedding) }
 
     /**
-     * Joins groups whose means are at least [mergeThreshold] apart. Larger groups absorb smaller ones unless
-     * [prefer] says otherwise (e.g. a named group keeps its id); [canMerge] can veto a pair (two different
-     * names). Returns every absorbed id mapped to the id it now belongs to.
+     * Joins groups whose means are at least [mergeThreshold] apart. Only groups changed since the last merge are
+     * compared (against all others), so a pass costs changed × all instead of all × all. Larger groups absorb
+     * smaller ones unless [prefer] (called with the larger first) says otherwise, e.g. a named group keeps its
+     * id; [canMerge] can veto a pair (two different names), and such a group is compared again next time.
+     * Returns every absorbed id mapped to the id it now belongs to.
      */
     fun merge(
         canMerge: (Long, Long) -> Boolean = { _, _ -> true },
@@ -92,19 +108,27 @@ class FaceClusterer(
     ): Map<Long, Long> {
         val moves = LinkedHashMap<Long, Long>()
         repeat(MAX_MERGE_SWEEPS) {
-            var changed = false
-            val ids = groups.keys.sortedByDescending { groups.getValue(it).count }
-            val gone = HashSet<Long>()
-            for (i in ids.indices) {
-                var a = ids[i]
-                if (a in gone) continue
-                for (j in i + 1 until ids.size) {
-                    val b = ids[j]
-                    if (b in gone || a in gone) continue
+            if (dirty.isEmpty()) return moves
+            val changed = dirty.sortedByDescending { size(it) }
+            dirty.clear()
+            val all = groups.keys.sortedByDescending { groups.getValue(it).count }
+            val compared = HashSet<Long>()
+            var mergedAny = false
+            for (start in changed) {
+                var a = start
+                if (a !in groups) continue
+                for (b in all) {
+                    if (b == a || b in compared) continue
                     val ga = groups[a] ?: break
                     val gb = groups[b] ?: continue
-                    if (dot(ga.centroid, gb.centroid) < mergeThreshold || !canMerge(a, b)) continue
-                    val keep = prefer(a, b).takeIf { it == a || it == b } ?: a
+                    if (dot(ga.centroid, gb.centroid) < mergeThreshold) continue
+                    // Ties go to the older group, so ids stay put.
+                    val (big, small) = if (gb.count > ga.count || gb.count == ga.count && b < a) b to a else a to b
+                    if (!canMerge(big, small)) {
+                        dirty += a
+                        continue
+                    }
+                    val keep = prefer(big, small).takeIf { it == a || it == b } ?: big
                     val drop = if (keep == a) b else a
                     val into = groups.getValue(keep)
                     val from = groups.getValue(drop)
@@ -112,14 +136,17 @@ class FaceClusterer(
                     into.count += from.count
                     into.update()
                     groups.remove(drop)
-                    gone += drop
+                    dirty -= drop
+                    dirty += keep
                     moves.entries.forEach { if (it.value == drop) it.setValue(keep) }
                     moves[drop] = keep
-                    changed = true
+                    mergedAny = true
                     a = keep
                 }
+                compared += start
+                compared += a
             }
-            if (!changed) return moves
+            if (!mergedAny) return moves
         }
         return moves
     }
@@ -132,6 +159,8 @@ class FaceClusterer(
         for (k in target.sum.indices) target.sum[k] += source.sum[k]
         target.count += source.count
         target.update()
+        dirty -= from
+        dirty += into
         if (into >= nextId) nextId = into + 1
     }
 
