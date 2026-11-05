@@ -56,6 +56,8 @@ class FaceRepository internal constructor(
     private val context: Context,
     private val dao: FaceDao,
     library: StateFlow<Library?>,
+    /** [MediaRepository.fullAccess]: indexing pauses under partial access. */
+    private val fullAccess: StateFlow<Boolean>,
     private val settings: SettingsRepository,
     private val people: MutableStateFlow<People>,
     scope: CoroutineScope,
@@ -93,21 +95,21 @@ class FaceRepository internal constructor(
         scope.launch {
             settings.faceGrouping.distinctUntilChanged().flatMapLatest { enabled ->
                 if (!enabled) flowOf(null)
-                else combine(foreground, library.workList(::work)) { fg, work -> fg to work }
+                else combine(foreground, fullAccess, library.workList(::work)) { fg, full, work -> (fg && full) to work }
             }.collectLatest { state ->
                 if (state == null) {
                     _progress.value = FaceProgress()
                     people.value = People.Empty
                     return@collectLatest
                 }
-                val (inForeground, work) = state
+                val (mayRun, work) = state
                 try {
                     val remaining = mutex.withLock {
                         load()
                         work.candidates.count { scanned[it.id] != it.sizeBytes }
                     }
                     _progress.value = FaceProgress(work.candidates.size - remaining, work.candidates.size, running = false)
-                    if (!inForeground || remaining == 0 && unmerged == 0) return@collectLatest
+                    if (!mayRun || remaining == 0 && unmerged == 0) return@collectLatest
                     // Let startup and the first scrolls have the CPU.
                     delay(START_DELAY_MS)
                     index(work)
@@ -247,7 +249,7 @@ class FaceRepository internal constructor(
         val todo = mutex.withLock {
             runEpoch = epoch
             // Photos that left the library (deleted elsewhere, emptied from Trash) take their faces with them.
-            val gone = scanned.keys.filter { it !in work.known }
+            val gone = if (fullAccess.value) scanned.keys.filter { it !in work.known } else emptyList()
             if (gone.isNotEmpty()) withContext(NonCancellable) { forget(gone) }
             work.candidates.filter { scanned[it.id] != it.sizeBytes }
         }
@@ -264,7 +266,8 @@ class FaceRepository internal constructor(
         try {
             var lastFlush = SystemClock.elapsedRealtime()
             for (candidate in todo) {
-                val found = withContext(dispatcher) { analyze(engine, candidate.id) }
+                // Null: not readable now (access narrowed); left for a later run instead of saved as done.
+                val found = withContext(dispatcher) { analyze(engine, candidate.id) } ?: continue
                 pending += candidate to found
                 done++
                 val now = SystemClock.elapsedRealtime()
@@ -287,7 +290,7 @@ class FaceRepository internal constructor(
         }
     }
 
-    private fun analyze(engine: FaceEngine, mediaId: Long): List<RecognizedFace> = try {
+    private fun analyze(engine: FaceEngine, mediaId: Long): List<RecognizedFace>? = try {
         val uri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, mediaId)
         val bitmap = decodeUpright(context.contentResolver, uri, FaceEngine.ANALYSIS_PX)
         try {
@@ -297,6 +300,9 @@ class FaceRepository internal constructor(
         }
     } catch (e: CancellationException) {
         throw e
+    } catch (e: SecurityException) {
+        Log.w(TAG, "No access to $mediaId", e)
+        null
     } catch (e: Exception) {
         // Unreadable or unsupported files count as done (no faces) so they are not retried every time.
         Log.w(TAG, "Could not analyze $mediaId", e)

@@ -28,6 +28,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -67,6 +68,17 @@ class MediaRepository internal constructor(
     private class Extras(val people: People, val texts: Map<Long, String>, val albums: List<UserAlbum>)
 
     private val hidden = MutableStateFlow<Set<Long>>(emptySet())
+
+    private val _fullAccess = MutableStateFlow(hasFullAccess())
+
+    /**
+     * False under partial access. Face and text indexing pause then: they cannot read the photos that were
+     * not selected, and must neither mark them as done nor forget their results.
+     */
+    val fullAccess: StateFlow<Boolean> = _fullAccess.asStateFlow()
+
+    /** Under partial access, the ids MediaStore still shows; the other rows stay indexed but are not listed. */
+    private val readable = MutableStateFlow<Set<Long>?>(null)
     private val favoriteOverrides = MutableStateFlow<Map<Long, Boolean>>(emptyMap())
     private val syncMutex = Mutex()
     private val syncRequests = Channel<Unit>(Channel.CONFLATED)
@@ -79,9 +91,11 @@ class MediaRepository internal constructor(
         dao.observeAll().map(::toMedia),
         hidden,
         favoriteOverrides,
+        readable,
         combine(people, texts, albums, ::Extras),
-    ) { items, hidden, favorites, extras ->
-        val visible = if (hidden.isEmpty()) items else items.filter { it.id !in hidden }
+    ) { items, hidden, favorites, readable, extras ->
+        val visible = if (hidden.isEmpty() && readable == null) items
+        else items.filter { it.id !in hidden && (readable == null || it.id in readable) }
         Library(
             if (favorites.isEmpty()) visible
             else visible.map { media -> favorites[media.id]?.let { media.copy(isFavorite = it) } ?: media },
@@ -152,16 +166,29 @@ class MediaRepository internal constructor(
     /** Throws if MediaStore cannot be read; nothing is deleted then. */
     suspend fun sync(): Unit = syncMutex.withLock {
         withContext(Dispatchers.IO) {
+            // Checked per pass: access can change while the app runs (Settings, "Select more photos").
+            val full = hasFullAccess()
+            // Indexing pauses before the library narrows, so it never reads hidden rows as deleted.
+            if (!full) _fullAccess.value = false
             val local = dao.generations().associate { it.id to it.generation }
             if (local.isEmpty()) {
                 // First run: one full query beats thousands of id lookups.
-                dao.apply(scanner.readAll(), emptyList())
+                val all = scanner.readAll()
+                dao.apply(all, emptyList())
+                showReadable(full, all.mapTo(HashSet()) { it.id })
                 return@withContext
             }
-            // Checked per pass: access can change while the app runs (Settings, "Select more photos").
-            val diff = SyncDiff.between(local, scanner.generations(), fullAccess = hasFullAccess())
+            val current = scanner.generations()
+            val diff = SyncDiff.between(local, current, fullAccess = full)
             if (!diff.isEmpty) dao.apply(scanner.read(diff.changed), diff.removed)
+            showReadable(full, current.keys)
         }
+    }
+
+    /** Full access lists every row again before indexing resumes. */
+    private fun showReadable(full: Boolean, ids: Set<Long>) {
+        readable.value = if (full) null else ids
+        if (full) _fullAccess.value = true
     }
 
     fun hide(ids: Collection<Long>) = hidden.update { it + ids }

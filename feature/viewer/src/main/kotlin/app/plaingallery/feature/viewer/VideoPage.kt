@@ -62,7 +62,9 @@ import app.plaingallery.core.ui.R as UiR
 @OptIn(UnstableApi::class)
 internal class ViewerPlayer(private val context: Context) {
     private var instance: ExoPlayer? = null
-    private var preferSoftware = false
+    /** True once a decoder failed; later decoder failures are not retried again. */
+    var preferSoftware = false
+        private set
 
     val player: ExoPlayer
         get() = instance ?: build().also { instance = it }

@@ -47,9 +47,9 @@ class DataGraph(context: Context) {
 
     val settings by lazy { SettingsRepository(app) }
     val media by lazy { MediaRepository(database.mediaDao(), MediaStoreScanner(app.contentResolver), ScreenshotApps(app.packageManager), { hasFullMediaAccess(app) }, scope, people, texts, userAlbums) }
-    val faces by lazy { FaceRepository(app, faceDatabase.faceDao(), media.library, settings, people, scope) }
+    val faces by lazy { FaceRepository(app, faceDatabase.faceDao(), media.library, media.fullAccess, settings, people, scope) }
     val albums by lazy { AlbumRepository(albumDatabase.albumDao(), userAlbums, scope) }
-    val text by lazy { TextRepository(app, textDatabase.textDao(), media.library, settings, texts, scope) }
+    val text by lazy { TextRepository(app, textDatabase.textDao(), media.library, media.fullAccess, settings, texts, scope) }
     val writer by lazy { MediaWriter(app, scope) }
     val saver by lazy { MediaSaver(app) }
     val trimmer by lazy { VideoTrimmer(app) }

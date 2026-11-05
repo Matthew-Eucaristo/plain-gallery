@@ -77,14 +77,15 @@ internal fun MotionVideo(media: Media, video: EmbeddedVideo, holder: ViewerPlaye
     val player = holder.player
     val ended by rememberUpdatedState(onEnded)
     DisposableEffect(player, media.id, video) {
+        // ViewerPlayer retries the first decoder failure with software decoders; a second one is final.
+        var retried = holder.preferSoftware
         val listener = object : Player.Listener {
             override fun onPlaybackStateChanged(playbackState: Int) {
                 if (playbackState == Player.STATE_ENDED) ended()
             }
 
             override fun onPlayerError(error: PlaybackException) {
-                // Decoder failures are retried by ViewerPlayer with software decoders.
-                if (!Codecs.isDecoderError(error.errorCode)) ended()
+                if (!Codecs.isDecoderError(error.errorCode) || retried) ended() else retried = true
             }
         }
         val upstream = DefaultDataSource.Factory(context)

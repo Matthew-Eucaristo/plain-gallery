@@ -48,6 +48,8 @@ class TextRepository internal constructor(
     private val context: Context,
     private val dao: TextDao,
     library: StateFlow<Library?>,
+    /** [MediaRepository.fullAccess]: reading pauses under partial access. */
+    private val fullAccess: StateFlow<Boolean>,
     settings: SettingsRepository,
     private val texts: MutableStateFlow<Map<Long, String>>,
     scope: CoroutineScope,
@@ -73,21 +75,21 @@ class TextRepository internal constructor(
         scope.launch {
             settings.textSearch.distinctUntilChanged().flatMapLatest { enabled ->
                 if (!enabled) flowOf(null)
-                else combine(foreground, library.workList(::work)) { fg, work -> fg to work }
+                else combine(foreground, fullAccess, library.workList(::work)) { fg, full, work -> (fg && full) to work }
             }.collectLatest { state ->
                 if (state == null) {
                     _progress.value = TextProgress()
                     texts.value = emptyMap()
                     return@collectLatest
                 }
-                val (inForeground, work) = state
+                val (mayRun, work) = state
                 try {
                     val todo = mutex.withLock {
                         load()
                         work.candidates.filter { scanned[it.id] != it.sizeBytes }
                     }
                     _progress.value = TextProgress(work.candidates.size - todo.size, work.candidates.size, running = false)
-                    if (!inForeground || todo.isEmpty()) return@collectLatest
+                    if (!mayRun || todo.isEmpty()) return@collectLatest
                     delay(START_DELAY_MS)
                     read(work, todo)
                 } catch (e: CancellationException) {
@@ -157,7 +159,7 @@ class TextRepository internal constructor(
 
     private suspend fun read(work: Work, todo: List<Candidate>) {
         val runEpoch = mutex.withLock {
-            val gone = scanned.keys.filter { it !in work.known }
+            val gone = if (fullAccess.value) scanned.keys.filter { it !in work.known } else emptyList()
             if (gone.isNotEmpty()) withContext(NonCancellable) {
                 dao.forget(gone)
                 gone.forEach {
@@ -176,7 +178,8 @@ class TextRepository internal constructor(
         try {
             var lastFlush = SystemClock.elapsedRealtime()
             for (candidate in todo) {
-                val lines = withContext(analysisDispatcher) { analyze(engine, candidate) }
+                // Null: not readable now (access narrowed); left for a later run instead of saved as done.
+                val lines = withContext(analysisDispatcher) { analyze(engine, candidate) } ?: continue
                 pending += MediaTextEntity(candidate.id, candidate.sizeBytes, lines.joinToString("\n"))
                 done++
                 val now = SystemClock.elapsedRealtime()
@@ -198,7 +201,7 @@ class TextRepository internal constructor(
         }
     }
 
-    private fun analyze(engine: TextEngine, candidate: Candidate): List<String> = try {
+    private fun analyze(engine: TextEngine, candidate: Candidate): List<String>? = try {
         val uri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, candidate.id)
         val bitmap = decodeUpright(context.contentResolver, uri, candidate.maxSide)
         try {
@@ -208,6 +211,9 @@ class TextRepository internal constructor(
         }
     } catch (e: CancellationException) {
         throw e
+    } catch (e: SecurityException) {
+        Log.w(TAG, "No access to ${candidate.id}", e)
+        null
     } catch (e: Exception) {
         Log.w(TAG, "Could not read ${candidate.id}", e)
         emptyList()
