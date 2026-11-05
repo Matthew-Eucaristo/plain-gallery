@@ -19,6 +19,8 @@ Product spec and roadmap: `docs/SPEC.md`.
 - `core:data` — MediaStore scanner, Room index, `MediaRepository` (sync + optimistic hide/favorite), `MediaWriter` (create*Request), share/convert, settings, `FaceRepository` (face index in `faces.db`, clustering, names), `TextRepository` (`text.db`), `AlbumRepository` (`albums.db`), `MediaSaver` + `VideoTrimmer` for the creative tools.
 - `core:ui` — theme, thumbnail pipeline, `MediaGrid` (pinch, scrubber, drag-select), `MediaBrowser`, share sheet, `MediaActions`.
 - `feature:{library,viewer,search,tidy,settings,editor,create}` — screens (`create`: collage, Instagram grid, video trim, opened through `LocalCreateActions` from the selection toolbar and viewer); features never depend on each other (the viewer opens the editor through `ACTION_EDIT` + its own package, handled by `EditActivity`).
+- Duplicates (Inbox card → `DuplicatesScreen` in `feature:library`): pure `Duplicates` (core:model) groups candidates by kind/size/resolution and picks the copy to keep; `DuplicateFinder` (core:data) SHA-256-hashes only candidates, cached in memory per process (no DB table).
+- Motion photos (viewer "Motion" button): pure `MotionPhoto`/`JpegXmp` (feature:viewer, unit-tested) read the Google XMP (`MotionPhoto` + `Container:Directory` item lengths, or `MicroVideoOffset`, both from the file end, as Media3 does) and check for an MP4 `ftyp`; `MotionVideo` plays that byte range of the original through a range `DataSource`, nothing is copied.
 - `app` — Nav3 `NavDisplay` + shared transitions, tabs (`HorizontalPager`: swipe or tap), permissions; `ViewerActivity` handles VIEW/REVIEW intents (default viewer). `baselineprofile` — profile generator.
 - Convention plugins live in `build-logic/convention` (`plaingallery.android.*`).
 

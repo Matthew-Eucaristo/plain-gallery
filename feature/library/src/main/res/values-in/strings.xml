@@ -80,4 +80,23 @@
     <string name="album_delete_title">Hapus \"%1$s\"?</string>
     <string name="album_delete_body">Hanya albumnya yang dihapus. Fotonya tetap ada di galeri.</string>
     <string name="album_remove_items">Keluarkan dari album</string>
+
+    <string name="duplicates_title">Duplikat</string>
+    <string name="duplicates_card_body">Cari salinan foto atau video yang persis sama</string>
+    <string name="duplicates_card_action">Periksa</string>
+    <string name="duplicates_checking">Mencari salinan yang sama…</string>
+    <string name="duplicates_none">Tidak ada duplikat</string>
+    <string name="duplicates_none_body">Setiap foto dan video hanya tersimpan satu kali.</string>
+    <plurals name="duplicates_extra">
+        <item quantity="other">%1$d salinan berlebih · %2$s</item>
+    </plurals>
+    <string name="duplicates_hint">Satu salinan dari tiap file disimpan: yang ada di Foto, favorit, atau yang pertama diterima. Ketuk salinan lain untuk menyimpan yang itu.</string>
+    <plurals name="duplicates_trash">
+        <item quantity="other">Pindahkan %d salinan ke Sampah</item>
+    </plurals>
+    <plurals name="duplicates_copies">
+        <item quantity="other">%1$d salinan · %2$s</item>
+    </plurals>
+    <string name="duplicates_keep">Simpan</string>
+    <string name="duplicates_to_trash">Ke Sampah</string>
 </resources>

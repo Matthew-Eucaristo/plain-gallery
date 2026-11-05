@@ -24,9 +24,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -39,7 +41,9 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.plaingallery.core.data.settings.SettingsRepository
+import app.plaingallery.core.model.Duplicates
 import app.plaingallery.core.model.Media
 import app.plaingallery.core.model.MediaCollection
 import app.plaingallery.core.model.MediaSource
@@ -52,7 +56,9 @@ import app.plaingallery.core.ui.format.formatBytes
 import app.plaingallery.core.ui.format.iconRes
 import app.plaingallery.core.ui.format.labelRes
 import app.plaingallery.core.ui.rememberCollection
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import app.plaingallery.core.ui.R as UiR
 
 private val FilterSources = listOf(
@@ -68,6 +74,7 @@ private val FilterSources = listOf(
 fun InboxScreen(
     onOpen: (MediaCollection, Media) -> Unit,
     onOpenTidy: () -> Unit,
+    onOpenDuplicates: () -> Unit,
     onOpenSettings: () -> Unit,
     bottomPadding: Dp,
 ) {
@@ -82,6 +89,7 @@ fun InboxScreen(
         all.orEmpty().filter { it.addedAt < cutoff }
     }
     val presentSources = remember(all) { all.orEmpty().mapTo(HashSet()) { it.source } }
+    val mayHaveDuplicates by rememberMayHaveDuplicates()
     val snackbar = remember { SnackbarHostState() }
     val trash = rememberTrashWithUndo(rememberMediaActions(), snackbar)
     var confirmStale by remember { mutableStateOf(false) }
@@ -119,6 +127,11 @@ fun InboxScreen(
             if (source == null && all.orEmpty().isNotEmpty()) {
                 item(key = "tidy", span = { GridItemSpan(maxLineSpan) }, contentType = "card") {
                     TidyCard(all.orEmpty(), onOpenTidy)
+                }
+            }
+            if (source == null && mayHaveDuplicates) {
+                item(key = "duplicates", span = { GridItemSpan(maxLineSpan) }, contentType = "card") {
+                    DuplicatesCard(onOpenDuplicates)
                 }
             }
             if (source == null && stale.isNotEmpty()) {
@@ -188,6 +201,32 @@ private fun TidyCard(items: List<Media>, onStart: () -> Unit) {
                 )
             }
             Button(onClick = onStart) { Text(stringResource(R.string.inbox_tidy_start)) }
+        }
+    }
+}
+
+/** Whether any two items could be copies (same type, size and resolution); cheap, reads no files. */
+@Composable
+private fun rememberMayHaveDuplicates(): State<Boolean> {
+    val items = LocalDataGraph.current.media.library.collectAsStateWithLifecycle().value?.items
+    return produceState(false, items) {
+        if (items != null) value = withContext(Dispatchers.Default) { Duplicates.candidates(items).isNotEmpty() }
+    }
+}
+
+@Composable
+private fun DuplicatesCard(onOpen: () -> Unit) {
+    Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(end = 16.dp)) {
+                Text(stringResource(R.string.duplicates_title), style = MaterialTheme.typography.titleSmall)
+                Text(
+                    stringResource(R.string.duplicates_card_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            FilledTonalButton(onClick = onOpen) { Text(stringResource(R.string.duplicates_card_action)) }
         }
     }
 }

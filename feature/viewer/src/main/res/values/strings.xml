@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="action_edit">Edit</string>
+    <string name="action_motion">Motion</string>
     <string name="action_info">Info</string>
     <string name="info_title">Details</string>
     <string name="info_date">Date</string>

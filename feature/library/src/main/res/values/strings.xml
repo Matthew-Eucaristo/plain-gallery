@@ -86,4 +86,26 @@
     <string name="album_delete_title">Delete \"%1$s\"?</string>
     <string name="album_delete_body">Only the album goes. The photos stay in your library.</string>
     <string name="album_remove_items">Remove from album</string>
+
+    <string name="duplicates_title">Duplicates</string>
+    <string name="duplicates_card_body">Find identical copies of the same photo or video</string>
+    <string name="duplicates_card_action">Check</string>
+    <string name="duplicates_checking">Looking for identical copies…</string>
+    <string name="duplicates_none">No duplicates</string>
+    <string name="duplicates_none_body">Every photo and video is stored only once.</string>
+    <plurals name="duplicates_extra">
+        <item quantity="one">%1$d extra copy · %2$s</item>
+        <item quantity="other">%1$d extra copies · %2$s</item>
+    </plurals>
+    <string name="duplicates_hint">One copy of each is kept: the one in Photos, a favorite, or the first received. Tap another copy to keep that one instead.</string>
+    <plurals name="duplicates_trash">
+        <item quantity="one">Move %d copy to Trash</item>
+        <item quantity="other">Move %d copies to Trash</item>
+    </plurals>
+    <plurals name="duplicates_copies">
+        <item quantity="one">%1$d copy · %2$s</item>
+        <item quantity="other">%1$d copies · %2$s</item>
+    </plurals>
+    <string name="duplicates_keep">Keep</string>
+    <string name="duplicates_to_trash">To Trash</string>
 </resources>

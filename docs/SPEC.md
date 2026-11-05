@@ -73,6 +73,7 @@ Pengaturan dibuka dari ikon di top bar.
 - Chip sumber: "WhatsApp · Diterima", "Screenshot", "Kamera".
 - Info: tanggal, nama file, ukuran, resolusi, folder, sumber, lokasi (jika ada) → "Buka di peta" (intent ke app peta).
 - Video: play/pause, seek.
+- **Motion Photo** (JPEG dengan video MP4 di ujung file, ditandai XMP Google: `MotionPhoto="1"` + `Container:Directory`, atau `MicroVideo="1"` + `MicroVideoOffset`): tombol **Gerak** memutar videonya sekali di atas foto, langsung dari rentang byte di file asli lewat Media3 (tidak disalin, tidak diubah). Hanya ditawarkan jika di offset itu memang ada header MP4. Parser XMP murni dan diuji unit test (`MotionPhoto`, feature:viewer). HEIC motion photo belum.
 
 ### 5.4 Bagikan (sheet sendiri, satu layar)
 - Baris target besar: **WhatsApp**, **WA Business**, **Telegram** (jika terpasang), lalu app yang terakhir dipakai, **Lainnya** (sharesheet sistem).
@@ -91,12 +92,20 @@ Pengaturan dibuka dari ikon di top bar.
 - Chip filter: Semua · WhatsApp · Screenshot · Download · Telegram · Lainnya.
 - Kartu **Rapikan**: "342 kiriman · 1,2 GB → Rapikan".
 - Kartu saran: "143 kiriman lebih dari 60 hari · 820 MB → Pindahkan ke Sampah" (dengan konfirmasi).
+- Kartu **Duplikat** (hanya jika ada calon duplikat) → layar Duplikat (5.21).
 
 ### 5.6 Rapikan (swipe triage)
 - Satu kartu besar per foto, didekode seukuran layar (bukan resolusi penuh, juga untuk 3 kartu berikutnya yang disiapkan); video tampil sebagai satu frame. **Geser kiri = Buang**, **kanan = Simpan** (pindah ke Foto). Tombol yang sama di bawah + **Lewati** + **Urungkan**.
 - Urutan: terlama atau terbesar.
 - Yang dibuang dikumpulkan lalu dikirim ke Sampah **sekaligus** saat selesai (satu dialog sistem, atau tanpa dialog bila izin "Kelola media" aktif).
 - Simpan dan Urungkan disimpan berurutan sesuai ketukan, juga saat diketuk cepat atau layar langsung ditutup.
+
+### 5.21 Duplikat
+- Hanya salinan yang **persis sama** (byte identik), foto maupun video, di seluruh library (bukan Sampah).
+- Calon dikelompokkan murah dari index (jenis, ukuran file, resolusi); hanya calon yang dibaca dan di-hash (SHA-256 lewat ContentResolver) untuk memastikan. Hash disimpan di memori selama app hidup, tidak di database.
+- Per kelompok satu salinan disarankan untuk disimpan: yang ada di Foto (kamera/sudah disimpan) > favorit > kamera > yang pertama diterima. Ketuk salinan lain untuk menyimpan yang itu.
+- **Pindahkan N salinan ke Sampah**: semua sekaligus (satu dialog sistem) + **Urungkan**.
+- Logika pengelompokan dan pilihan simpan: `Duplicates` (core:model, diuji unit test).
 
 ### 5.7 Album
 - Baris khusus: Favorit, Video, Screenshot, Sampah.
@@ -236,13 +245,13 @@ Diurutkan menurut nilai dibanding usaha (riset Nov 2026). Semua offline.
 
 **Berikutnya (kecil)**
 - Bersihkan ruang: video besar, media WhatsApp lama, screenshot (dari index Room; pakai ulang Rapikan + Sampah/Urungkan).
-- Putar Motion Photo (Media3 `JpegMotionPhotoExtractor`; HEIC butuh langkah tambahan).
+- Putar Motion Photo HEIC (JPEG sudah, lihat 5.3).
 - Predictive back yang mengecilkan foto kembali ke grid (Nav3).
 - Foto → PDF (untuk formulir sekolah/kantor).
 - Potong durasi video (Media3 Transformer).
 
 **Menengah**
-- Deteksi duplikat/mirip (perceptual hash thumbnail, disimpan di Room) dan tumpukan foto beruntun.
+- Deteksi foto **mirip** (perceptual hash thumbnail, disimpan di Room) dan tumpukan foto beruntun. Duplikat persis sudah ada (5.21).
 - OCR untuk screenshot/struk: ML Kit text recognition v2 (model Latin dibundel, ~4 MB/ABI), **flavor terpisah** karena closed-source dan membawa izin jaringan (dihapus manifest). Alternatif open source: PP-OCRv5 + ONNX Runtime (~25 MB).
 - Lokasi offline ("Bali", "Bandung"): reverse-geocode GeoNames, tanpa peta online.
 

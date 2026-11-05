@@ -48,6 +48,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateSetOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -141,6 +142,13 @@ fun ViewerScreen(collection: MediaCollection, initialId: Long, onBack: () -> Uni
     ImmersiveEffect(chromeVisible)
     val hdrIds = remember { mutableStateSetOf<Long>() }
     HdrWindowEffect(current?.id in hdrIds)
+    // Motion photos: the current photo's embedded video, played once over it on request.
+    val motionFound by produceState<Pair<Long, EmbeddedVideo>?>(null, current?.id) {
+        value = current?.let { media -> findMotionVideo(context, media)?.let { media.id to it } }
+    }
+    val motion = motionFound?.takeIf { it.first == current?.id }?.second
+    var motionPlaying by remember { mutableStateOf<Long?>(null) }
+    LaunchedEffect(current?.id) { motionPlaying = null }
 
     // Swipe down to close: the photo follows the finger and the background fades.
     val dismissOffset = remember { Animatable(0f) }
@@ -180,12 +188,17 @@ fun ViewerScreen(collection: MediaCollection, initialId: Long, onBack: () -> Uni
             if (media.isVideo) {
                 VideoPage(media, player, active = page == pager.settledPage, showControls = chromeVisible, onTap = toggleChrome)
             } else {
-                ImagePage(
-                    media,
-                    onTap = toggleChrome,
-                    onZoomedChange = { if (page == pager.currentPage) zoomed = it },
-                    onHdrChange = { if (it) hdrIds.add(media.id) else hdrIds.remove(media.id) },
-                )
+                Box(Modifier.fillMaxSize()) {
+                    ImagePage(
+                        media,
+                        onTap = toggleChrome,
+                        onZoomedChange = { if (page == pager.currentPage) zoomed = it },
+                        onHdrChange = { if (it) hdrIds.add(media.id) else hdrIds.remove(media.id) },
+                    )
+                    if (motion != null && motionPlaying == media.id) {
+                        MotionVideo(media, motion, player, onTap = toggleChrome, onEnded = { motionPlaying = null })
+                    }
+                }
             }
         }
 
@@ -235,6 +248,11 @@ fun ViewerScreen(collection: MediaCollection, initialId: Long, onBack: () -> Uni
                             rememberVectorPainter(if (current.isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder),
                             stringResource(if (current.isFavorite) UiR.string.action_unfavorite else UiR.string.action_favorite),
                         ) { actions.setFavorite(listOf(current), !current.isFavorite) }
+                        if (motion != null && !zoomed) {
+                            Action(painterResource(R.drawable.ic_motion_photo), stringResource(R.string.action_motion)) {
+                                motionPlaying = if (motionPlaying == current.id) null else current.id
+                            }
+                        }
                         Action(rememberVectorPainter(Icons.Filled.Info), stringResource(R.string.action_info)) { info = current }
                         Action(rememberVectorPainter(Icons.Filled.Delete), stringResource(UiR.string.action_delete)) {
                             trash(listOf(current))
