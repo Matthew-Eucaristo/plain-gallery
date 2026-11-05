@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="action_edit">Edit</string>
+    <string name="action_motion">Gerak</string>
     <string name="action_info">Info</string>
     <string name="info_title">Detail</string>
     <string name="info_date">Tanggal</string>

@@ -71,6 +71,7 @@ Pengaturan dibuka dari ikon di top bar.
 - Chip sumber: "WhatsApp · Diterima", "Screenshot", "Kamera".
 - Info: tanggal, nama file, ukuran, resolusi, folder, sumber, lokasi (jika ada) → "Buka di peta" (intent ke app peta).
 - Video: play/pause, seek.
+- **Motion Photo** (JPEG dengan video MP4 di ujung file, ditandai XMP Google: `MotionPhoto="1"` + `Container:Directory`, atau `MicroVideo="1"` + `MicroVideoOffset`): tombol **Gerak** memutar videonya sekali di atas foto, langsung dari rentang byte di file asli lewat Media3 (tidak disalin, tidak diubah). Hanya ditawarkan jika di offset itu memang ada header MP4. Parser XMP murni dan diuji unit test (`MotionPhoto`, feature:viewer). HEIC motion photo belum.
 
 ### 5.4 Bagikan (sheet sendiri, satu layar)
 - Baris target besar: **WhatsApp**, **WA Business**, **Telegram** (jika terpasang), lalu app yang terakhir dipakai, **Lainnya** (sharesheet sistem).
@@ -237,7 +238,7 @@ Diurutkan menurut nilai dibanding usaha (riset Nov 2026). Semua offline.
 
 **Berikutnya (kecil)**
 - Bersihkan ruang: video besar, media WhatsApp lama, screenshot (dari index Room; pakai ulang Rapikan + Sampah/Urungkan).
-- Putar Motion Photo (Media3 `JpegMotionPhotoExtractor`; HEIC butuh langkah tambahan).
+- Putar Motion Photo HEIC (JPEG sudah, lihat 5.3).
 - Predictive back yang mengecilkan foto kembali ke grid (Nav3).
 - Foto → PDF (untuk formulir sekolah/kantor).
 - Potong durasi video (Media3 Transformer).

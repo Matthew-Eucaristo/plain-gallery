@@ -10,4 +10,5 @@ dependencies {
     implementation(libs.media3.ui.compose)
     implementation(libs.androidx.exifinterface)
     implementation(libs.androidx.core.ktx)
+    testImplementation(libs.junit)
 }
