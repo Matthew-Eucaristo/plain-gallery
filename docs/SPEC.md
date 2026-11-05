@@ -56,10 +56,12 @@ Pengaturan dibuka dari ikon di top bar.
 - **Scrubber cepat** di tepi kanan, dengan label bulan/tahun saat diseret.
 - **Ketuk** untuk membuka viewer. **Tekan lama** untuk mulai memilih; **seret** setelah tekan lama untuk memilih rentang (auto-scroll di tepi).
 - Video: badge durasi.
+- TalkBack membaca tiap sel, mis. "Foto, 3 Mar 2024, favorit" / "Video, 0:12, 3 Mar 2024"; judul bagian (tanggal, Album kamu, Folder, Pengaturan, Cari) ditandai sebagai heading.
 
 ### 5.2 Mode pilih
 - Top bar: "12 dipilih", tombol tutup, pilih semua.
 - Floating toolbar (Expressive): **Bagikan · Favorit · Hapus**.
+- Favorit di Android 16+ (akses penuh) langsung tersimpan tanpa dialog sistem; versi lebih lama (atau jika ditolak sistem) memakai dialog konfirmasi sistem.
 - Hapus → Sampah + snackbar **Urungkan**.
 
 ### 5.3 Viewer
@@ -83,6 +85,7 @@ Pengaturan dibuka dari ikon di top bar.
 - Estimasi ukuran dan jumlah file yang dikonversi ditampilkan; progres + Batal saat konversi.
 - Konversi foto: `ImageDecoder` (format apa pun yang didukung platform). Video: Media3 Transformer. Jika konversi satu file gagal, file asli yang dikirim.
 - File sementara dibersihkan otomatis (1 jam).
+- Setiap intent bagikan (juga dari viewer "buka dengan") membawa `ClipData` + izin baca URI secara eksplisit.
 
 ### 5.5 Kiriman
 - Chip filter: Semua · WhatsApp · Screenshot · Download · Telegram · Lainnya.
@@ -269,4 +272,5 @@ Sudah dibuat dan diuji di emulator Android 17: semua layar di bagian 5, kecuali 
 - Unit test: klasifikasi sumber, parser pencarian, pengelompokan grid, diff sync.
 - Build release (R8) bersih, lint bersih.
 - Manifest final tanpa `INTERNET`.
+- CI juga membangun AAB dan mengecek semua native library mendukung halaman memori 16 KB (`scripts/check-16kb.sh`).
 - Uji emulator Android 17: buka → grid, pinch, scrubber, buka viewer, swipe, zoom, hapus + urungkan, pilih banyak, bagikan, Kiriman, Rapikan, Cari, Sampah.

@@ -7,6 +7,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.rememberCoroutineScope
+import java.time.LocalDate
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
@@ -55,6 +56,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.selected
@@ -67,6 +69,7 @@ import app.plaingallery.core.ui.R
 import app.plaingallery.core.ui.format.dayLabel
 import app.plaingallery.core.ui.format.formatDuration
 import app.plaingallery.core.ui.format.monthLabel
+import app.plaingallery.core.ui.format.shortDateLabel
 import app.plaingallery.core.ui.image.rememberThumbnailRequest
 import app.plaingallery.core.ui.selection.SelectionState
 import app.plaingallery.core.ui.sharedMedia
@@ -274,6 +277,7 @@ fun MediaGrid(
                     is GridEntry.Header -> GroupHeader(entry.label)
                     is GridEntry.Item -> MediaCell(
                         media = entry.media,
+                        day = if (byAdded) entry.media.addedDay else entry.media.takenDay,
                         selectionMode = selection.isActive,
                         selected = entry.media.id in selection.ids,
                         onTap = { callbacks.value.onTap(entry.media.id) },
@@ -324,20 +328,28 @@ private fun GroupHeader(label: GroupLabel) {
     Text(
         text = text,
         style = if (label is GroupLabel.Day) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp),
+        modifier = Modifier
+            .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp)
+            .semantics { heading() },
     )
 }
 
 @Composable
 private fun MediaCell(
     media: Media,
+    /** The day the grid groups it under, read out with it. */
+    day: Int,
     selectionMode: Boolean,
     selected: Boolean,
     onTap: () -> Unit,
     onLongPress: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val description = if (media.isVideo) stringResource(R.string.video_duration, formatDuration(media.durationMs)) else media.displayName
+    // TalkBack: "Photo, 3 Mar 2024, favorite" / "Video, 0:12, 3 Mar 2024".
+    val kind = if (media.isVideo) stringResource(R.string.video_duration, formatDuration(media.durationMs)) else stringResource(R.string.cell_photo)
+    val date = remember(day) { shortDateLabel(LocalDate.ofEpochDay(day.toLong())) }
+    val favorite = if (media.isFavorite) stringResource(R.string.cell_favorite) else null
+    val description = listOfNotNull(kind, date, favorite).joinToString(", ")
     Box(
         modifier
             .aspectRatio(1f)

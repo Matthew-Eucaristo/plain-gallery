@@ -26,6 +26,16 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
+/**
+ * Grants the receiver read access to [uris] explicitly: ClipData plus [Intent.FLAG_GRANT_READ_URI_PERMISSION].
+ * Android still grants EXTRA_STREAM URIs implicitly for older targets; newer versions stop doing that.
+ */
+fun Intent.grantRead(uris: List<Uri>): Intent = apply {
+    if (uris.isEmpty()) return@apply
+    clipData = ClipData.newRawUri(null, uris.first()).also { clip -> uris.drop(1).forEach { clip.addItem(ClipData.Item(it)) } }
+    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+}
+
 data class ShareTarget(
     val component: ComponentName,
     val label: String,
@@ -143,10 +153,7 @@ class ShareRepository internal constructor(
         }
         return intent.apply {
             type = share.mimeType
-            clipData = ClipData.newRawUri(null, share.uris.first()).also { clip ->
-                share.uris.drop(1).forEach { clip.addItem(ClipData.Item(it)) }
-            }
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            grantRead(share.uris)
             component = target
         }
     }
@@ -159,7 +166,8 @@ class ShareRepository internal constructor(
             Intent(context, ShareChosenReceiver::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
         )
-        return Intent.createChooser(intent(share, target = null), title, callback.intentSender)
+        // The chooser carries the grant itself too, rather than relying on createChooser to copy it over.
+        return Intent.createChooser(intent(share, target = null), title, callback.intentSender).grantRead(share.uris)
     }
 
     suspend fun recordTarget(component: ComponentName) = settings.recordShareTarget(component.flattenToString())

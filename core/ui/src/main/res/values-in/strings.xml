@@ -58,6 +58,9 @@
 
     <string name="empty_nothing_here">Belum ada apa-apa</string>
     <string name="video_duration">Video, %1$s</string>
+    <!-- Read by TalkBack for a grid cell: "Photo, 3 Mar 2024, favorite". -->
+    <string name="cell_photo">Foto</string>
+    <string name="cell_favorite">favorit</string>
     <plurals name="delete_forever_confirm">
         <item quantity="other">Hapus %d item secara permanen?</item>
     </plurals>

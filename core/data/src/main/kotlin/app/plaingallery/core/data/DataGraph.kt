@@ -50,7 +50,7 @@ class DataGraph(context: Context) {
     val faces by lazy { FaceRepository(app, faceDatabase.faceDao(), media.library, settings, people, scope) }
     val albums by lazy { AlbumRepository(albumDatabase.albumDao(), userAlbums, scope) }
     val text by lazy { TextRepository(app, textDatabase.textDao(), media.library, settings, texts, scope) }
-    val writer by lazy { MediaWriter(app) }
+    val writer by lazy { MediaWriter(app, scope) }
     val saver by lazy { MediaSaver(app) }
     val trimmer by lazy { VideoTrimmer(app) }
     val share by lazy { ShareRepository(app, settings) }

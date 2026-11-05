@@ -21,10 +21,12 @@ jobs:
           java-version: 21
       - uses: android-actions/setup-android@v4
       - uses: gradle/actions/setup-gradle@v6
-      - name: Test, lint and build release
-        run: ./gradlew testDebugUnitTest lintDebug :app:assembleRelease
+      - name: Test, lint and build release (APK and AAB)
+        run: ./gradlew testDebugUnitTest lintDebug :app:assembleRelease :app:bundleRelease
       - name: App stays offline
         run: scripts/check-permissions.sh app/build/outputs/apk/release/app-release.apk
+      - name: Native libraries support 16 KB pages
+        run: scripts/check-16kb.sh app/build/outputs/apk/release/app-release.apk app/build/outputs/bundle/release/app-release.aab
       - name: Lint reports
         if: failure()
         uses: actions/upload-artifact@v7

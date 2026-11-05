@@ -34,6 +34,10 @@ Product spec and roadmap: `docs/SPEC.md`.
   Loads pass a `CancellationSignal`, so cells that leave the screen in a fling stop decoding. Only the viewer decodes
   originals (subsampled); Tidy cards and their prefetch use `rememberScreenImageRequest` (screen size, one key; videos = a frame).
 - Deletes go to the system Trash (`createTrashRequest`), applied optimistically with Undo. Never delete permanently without confirmation.
+- Favorites: Android 16+ with full access sets them without a dialog (`MediaStore.markIsFavoriteStatus`, serialized in `MediaWriter`);
+  otherwise, or if refused, `createFavoriteRequest`.
+- Every share intent (and its chooser) carries explicit `ClipData` + `FLAG_GRANT_READ_URI_PERMISSION` (`Intent.grantRead`).
+- Accessibility: grid cells read "Photo/Video, date, favorite" (strings in en + id); section titles are `heading()`.
 - `kept` table is user data (incoming items promoted to Photos): migrations must preserve it; the `media` table is rebuildable.
   Writes go through `MediaRepository.keep`/`unkeep`, which run one at a time in call order in the process scope (`SerialQueue`).
 - Faces live in a separate `faces.db` (`FaceDatabase`): `person` (names, hidden) is user data and must survive migrations; `face`/`face_scan` are rebuildable but slow (whole library re-analyzed).
@@ -67,7 +71,7 @@ Product spec and roadmap: `docs/SPEC.md`.
 - `ImageDecoder` sizes and crops are in upright (EXIF-rotated) coordinates; face boxes are stored as fractions of that upright image.
 
 ## Release & store assets
-- CI: `.github/workflows/ci.yml` (tests, lint, release build, permission check). Release: push tag `vX.Y.Z` matching `versionName` → `release.yml`.
+- CI: `.github/workflows/ci.yml` (tests, lint, release APK + AAB, permission check, 16 KB page check `scripts/check-16kb.sh <apk|aab>`). Release: push tag `vX.Y.Z` matching `versionName` → `release.yml`.
 - Store listing (Play): `fastlane/metadata/android/{en-US,id}`; screenshots there are reused by the README.
 - Store title is "Plain Gallery"; the launcher label is "Gallery".
 
@@ -78,6 +82,8 @@ Product spec and roadmap: `docs/SPEC.md`.
 ./gradlew :app:assembleRelease       # R8 release APK (upload key if configured, else debug key)
 ./gradlew :app:bundleRelease         # AAB for Google Play
 ./gradlew lintDebug                  # lint all modules
+scripts/check-permissions.sh app/build/outputs/apk/release/app-release.apk   # offline allowlist
+scripts/check-16kb.sh app/build/outputs/apk/release/app-release.apk app/build/outputs/bundle/release/app-release.aab
 ./gradlew :app:generateReleaseBaselineProfile   # needs a device/emulator with photos
 ```
 

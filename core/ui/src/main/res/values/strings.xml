@@ -61,6 +61,9 @@
 
     <string name="empty_nothing_here">Nothing here yet</string>
     <string name="video_duration">Video, %1$s</string>
+    <!-- Read by TalkBack for a grid cell: "Photo, 3 Mar 2024, favorite". -->
+    <string name="cell_photo">Photo</string>
+    <string name="cell_favorite">favorite</string>
     <plurals name="delete_forever_confirm">
         <item quantity="one">Delete %d item forever?</item>
         <item quantity="other">Delete %d items forever?</item>

@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import app.plaingallery.core.data.share.grantRead
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import kotlinx.coroutines.Dispatchers
@@ -82,8 +83,8 @@ fun SingleMediaViewer(uri: Uri, mimeType: String?, onBack: () -> Unit) {
                         val send = Intent(Intent.ACTION_SEND)
                             .setType(mimeType ?: "*/*")
                             .putExtra(Intent.EXTRA_STREAM, uri)
-                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                        runCatching { context.startActivity(Intent.createChooser(send, shareWith)) }
+                            .grantRead(listOf(uri))
+                        runCatching { context.startActivity(Intent.createChooser(send, shareWith).grantRead(listOf(uri))) }
                     }
                 }
             }

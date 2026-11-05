@@ -13,7 +13,9 @@ import androidx.compose.runtime.remember
 import app.plaingallery.core.data.DataGraph
 import app.plaingallery.core.model.Media
 import app.plaingallery.core.ui.LocalDataGraph
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Trash, restore, delete and favorite with optimistic UI: items change on the next frame, the
@@ -45,6 +47,26 @@ class MediaActions internal constructor(
 
     fun setFavorite(items: List<Media>, favorite: Boolean) {
         if (items.isEmpty() || requests.busy) return
+        if (writer.canFavoriteDirectly) {
+            // Android 16+: no system dialog. If the system still refuses, ask the usual way.
+            val ids = items.map { it.id }
+            repository.overrideFavorite(ids, favorite)
+            writer.favoriteDirectly(items, favorite) { ok ->
+                if (ok) {
+                    repository.onFavorited(ids, favorite)
+                } else {
+                    repository.overrideFavorite(ids, null)
+                    withContext(Dispatchers.Main) { requestFavorite(items, favorite) }
+                }
+            }
+            return
+        }
+        requestFavorite(items, favorite)
+    }
+
+    /** The system favorite dialog (Android 11–15, or when setting it directly was refused). */
+    private fun requestFavorite(items: List<Media>, favorite: Boolean) {
+        if (requests.busy) return
         val sender = requestOrNull { writer.favorite(items, favorite) } ?: return
         val ids = items.map { it.id }
         repository.overrideFavorite(ids, favorite)
