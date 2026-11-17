@@ -1,26 +1,11 @@
 # Gallery (plain-gallery)
 
-Fast, private, ad-free photo gallery for Android. Native Kotlin + Jetpack Compose, no network access.
-Product spec and roadmap: `docs/SPEC.md`.
-
 ## Stack (keep on latest stable unless noted)
 - Kotlin 2.4 (AGP 9 built-in Kotlin), AGP 9.5, Gradle 9.8, JDK from Android Studio (`/Applications/Android Studio.app/Contents/jbr/Contents/Home`).
-- Compose BOM 2026.09; **Material 3 pinned to 1.5.0-beta** for Expressive components (`gradle/libs.versions.toml`).
-- Navigation 3, Room 3 (KSP, framework SQLite driver), Coil 3, Telephoto (zoom/subsampling), Media3 ExoPlayer + `media3-ui-compose`, DataStore.
-- LiteRT 2.x (`CompiledModel`, CPU) for the bundled models: faces (YuNet + SFace, `core/faces/MODELS.md`) and OCR (PP-OCRv6 tiny, `core/text/MODELS.md`).
-  Its `com.google.android.play` deps (proprietary AI/asset delivery for the unused `ModelProvider`) are excluded and its FOREGROUND_SERVICE* permissions removed in the manifest.
 - minSdk 30 (trash/favorite MediaStore APIs, `GENERATION_MODIFIED`), target/compile 37.
-- Manual DI: `DataGraph` (core:data), owned by `GalleryApplication`, exposed to Compose via `LocalDataGraph`.
 
 ## Modules
-- `core:model` — pure Kotlin domain: `Media`, `Library` (cached views per snapshot, incl. `people` and `memories(today)`), `MediaCollection`, `SourceClassifier`, `SearchQueryParser`, `Memories` (on this day), `FaceClusterer`, `People`. Unit-tested.
-- `core:faces` — `FaceEngine` (LiteRT: YuNet detect → 5-point align → SFace 128-d embedding); pure `YuNet` decoding and `FaceAlignment` are unit-tested. Models in `src/main/assets/faces`, rebuilt by `scripts/convert-face-models.py`.
-- `core:text` — `TextEngine` (LiteRT: tiled DB detection → per-line CTC recognition, dynamic width via the classic `org.tensorflow.lite.Interpreter.resizeInput`, since `CompiledModel` cannot resize); pure `TextDetection`/`Recognizer` are unit-tested. Models rebuilt by `scripts/convert-text-models.py`.
-- `core:data` — MediaStore scanner, Room index, `MediaRepository` (sync + optimistic hide/favorite), `MediaWriter` (create*Request), share/convert, settings, `FaceRepository` (face index in `faces.db`, clustering, names), `TextRepository` (`text.db`), `AlbumRepository` (`albums.db`), `MediaSaver` + `VideoTrimmer` for the creative tools.
-- `core:ui` — theme, thumbnail pipeline, `MediaGrid` (pinch, scrubber, drag-select), `MediaBrowser`, share sheet, `MediaActions`.
 - `feature:{library,viewer,search,tidy,settings,editor,create}` — screens (`create`: collage, Instagram grid, video trim, opened through `LocalCreateActions` from the selection toolbar and viewer); features never depend on each other (the viewer opens the editor through `ACTION_EDIT` + its own package, handled by `EditActivity`).
-- `app` — Nav3 `NavDisplay` + shared transitions, tabs (`HorizontalPager`: swipe or tap), permissions; `ViewerActivity` handles VIEW/REVIEW intents (default viewer). `baselineprofile` — profile generator.
-- Convention plugins live in `build-logic/convention` (`plaingallery.android.*`).
 
 ## Invariants
 - **No network.** Manifest removes `INTERNET`, `ACCESS_NETWORK_STATE`, `WAKE_LOCK`. `scripts/check-permissions.sh <apk>` enforces an allowlist (CI runs it).
@@ -58,17 +43,10 @@ Product spec and roadmap: `docs/SPEC.md`.
 - `ImageDecoder` sizes and crops are in upright (EXIF-rotated) coordinates; face boxes are stored as fractions of that upright image.
 
 ## Release & store assets
-- CI: `.github/workflows/ci.yml` (tests, lint, release build, permission check). Release: push tag `vX.Y.Z` matching `versionName` → `release.yml`.
-- Store listing (Play): `fastlane/metadata/android/{en-US,id}`; screenshots there are reused by the README.
 - Store title is "Plain Gallery"; the launcher label is "Gallery".
 
 ## Commands
 ```bash
-./gradlew testDebugUnitTest          # unit tests (model, data)
-./gradlew :app:assembleDebug         # debug APK
-./gradlew :app:assembleRelease       # R8 release APK (upload key if configured, else debug key)
-./gradlew :app:bundleRelease         # AAB for Google Play
-./gradlew lintDebug                  # lint all modules
 ./gradlew :app:generateReleaseBaselineProfile   # needs a device/emulator with photos
 ```
 
